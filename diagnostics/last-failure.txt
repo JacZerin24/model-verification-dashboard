@@ -1,5 +1,5 @@
 GitHub Pages deployment diagnostic
-UTC: 2026-12-04T16:06:48Z
+UTC: 2026-12-04T23:21:36Z
 Install result: success
 Build result: success
 Deploy result: failure
@@ -24,7 +24,7 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[35mindex-Brdw62AI.css  [39m[1m[2m 21.77 kB[22m[1m[22m[2m │ gzip:   5.67 kB[22m
 [2mdist/[22m[2massets/[22m[36mindex-VEmyHXN2.js   [39m[1m[2m191.43 kB[22m[1m[22m[2m │ gzip:  60.76 kB[22m
 [2mdist/[22m[2massets/[22m[36mApp-BkFSFrgx.js     [39m[1m[2m484.97 kB[22m[1m[22m[2m │ gzip: 131.09 kB[22m
-[32m✓ built in 2.45s[39m
+[32m✓ built in 2.90s[39m
 
 Browser output:
 Real Chromium / Playwright deployment smoke test
