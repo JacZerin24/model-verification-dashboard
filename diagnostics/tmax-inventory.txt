@@ -1,123 +1,123 @@
-QMD temperature maximum source probe; UTC: 2026-12-09T06:12:37Z
+QMD temperature maximum source probe; UTC: 2026-12-10T00:26:20Z
 A MAX percentile is NOT automatically the NWS official daily high.
-Source cycle: 2026-12-08T00:00:00Z
-Alternative 06Z source cycle: 2026-12-08T06:00:00Z
+Source cycle: 2026-12-09T00:00:00Z
+Alternative 06Z source cycle: 2026-12-09T06:00:00Z
 f018 total idx lines: 295, TMP lines: 31, 18h: 295
-Example TMP: 203:331472426:d=2026120806:TMP:2 m above ground:18 hour fcst:prob <255.372:prob fcst 255/255 | 204:331951191:d=2026120806:TMP:2 m above ground:18 hour fcst:prob <270.928:prob fcst 255/255 | 205:332899350:d=2026120806:TMP:2 m above ground:18 hour fcst:prob <273.15:prob fcst 255/255 | 206:334034729:d=2026120806:TMP:2 m above ground:18 hour fcst:prob >299.817:prob fcst 255/255
+Example TMP: 203:340373847:d=2026120906:TMP:2 m above ground:18 hour fcst:prob <255.372:prob fcst 255/255 | 204:340848001:d=2026120906:TMP:2 m above ground:18 hour fcst:prob <270.928:prob fcst 255/255 | 205:341791901:d=2026120906:TMP:2 m above ground:18 hour fcst:prob <273.15:prob fcst 255/255 | 206:342935697:d=2026120906:TMP:2 m above ground:18 hour fcst:prob >299.817:prob fcst 255/255
 
 f018  matching MAX percentiles: 0
 f024 total idx lines: 417, TMP lines: 62, 18h: 0
-Example TMP: 236:388563902:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob <255.372:prob fcst 255/255 | 237:389032309:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob <270.928:prob fcst 255/255 | 238:389904522:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob <273.15:prob fcst 255/255 | 239:390818468:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob >299.817:prob fcst 255/255
+Example TMP: 236:404282566:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob <255.372:prob fcst 255/255 | 237:404750945:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob <270.928:prob fcst 255/255 | 238:405536827:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob <273.15:prob fcst 255/255 | 239:406437696:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob >299.817:prob fcst 255/255
 
 f024  matching MAX percentiles: 30
-236:388563902:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob <255.372:prob fcst 255/255
-237:389032309:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob <270.928:prob fcst 255/255
-238:389904522:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob <273.15:prob fcst 255/255
-239:390818468:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob >299.817:prob fcst 255/255
-240:391416973:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob >305.372:prob fcst 255/255
-241:391889353:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob >310.928:prob fcst 255/255
-242:392357732:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob >316.483:prob fcst 255/255
-243:392826111:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:prob >322.039:prob fcst 255/255
-244:393294490:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:0% level
-245:395560200:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:5% level
-246:397768352:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:10% level
-247:399969130:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:15% level
-248:402169324:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:20% level
-249:404359684:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:25% level
-250:406549417:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:30% level
-251:408736579:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:35% level
-252:410919724:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:40% level
-253:413100800:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:45% level
-254:415280938:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:50% level
-255:417458588:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:55% level
-256:419635602:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:60% level
-257:421812629:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:65% level
-258:423988695:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:70% level
-259:426164475:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:75% level
-260:428340169:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:80% level
-261:430512729:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:85% level
-262:432689588:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:90% level
-263:434863937:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:95% level
-264:437034405:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:100% level
-265:439217041:d=2026120806:TMP:2 m above ground:6-24 hour max fcst:
+236:404282566:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob <255.372:prob fcst 255/255
+237:404750945:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob <270.928:prob fcst 255/255
+238:405536827:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob <273.15:prob fcst 255/255
+239:406437696:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob >299.817:prob fcst 255/255
+240:407046471:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob >305.372:prob fcst 255/255
+241:407517384:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob >310.928:prob fcst 255/255
+242:407985763:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob >316.483:prob fcst 255/255
+243:408454142:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:prob >322.039:prob fcst 255/255
+244:408922521:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:0% level
+245:411143062:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:5% level
+246:413335552:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:10% level
+247:415522632:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:15% level
+248:417705120:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:20% level
+249:419906711:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:25% level
+250:422079110:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:30% level
+251:424248740:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:35% level
+252:426441765:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:40% level
+253:428606435:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:45% level
+254:430770977:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:50% level
+255:432932181:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:55% level
+256:435121516:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:60% level
+257:437309364:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:65% level
+258:439497455:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:70% level
+259:441687333:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:75% level
+260:443878806:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:80% level
+261:446070165:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:85% level
+262:448268044:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:90% level
+263:450466248:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:95% level
+264:452641068:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:100% level
+265:454837300:d=2026120906:TMP:2 m above ground:6-24 hour max fcst:
 f030 total idx lines: 327, TMP lines: 31, 18h: 0
-Example TMP: 235:388150261:d=2026120806:TMP:2 m above ground:30 hour fcst:prob <255.372:prob fcst 255/255 | 236:388649576:d=2026120806:TMP:2 m above ground:30 hour fcst:prob <270.928:prob fcst 255/255 | 237:390108969:d=2026120806:TMP:2 m above ground:30 hour fcst:prob <273.15:prob fcst 255/255 | 238:391443125:d=2026120806:TMP:2 m above ground:30 hour fcst:prob >299.817:prob fcst 255/255
+Example TMP: 235:405360769:d=2026120906:TMP:2 m above ground:30 hour fcst:prob <255.372:prob fcst 255/255 | 236:405864839:d=2026120906:TMP:2 m above ground:30 hour fcst:prob <270.928:prob fcst 255/255 | 237:407181921:d=2026120906:TMP:2 m above ground:30 hour fcst:prob <273.15:prob fcst 255/255 | 238:408494009:d=2026120906:TMP:2 m above ground:30 hour fcst:prob >299.817:prob fcst 255/255
 
 f030  matching MAX percentiles: 0
 f042 total idx lines: 327, TMP lines: 31, 18h: 0
-Example TMP: 235:400960565:d=2026120806:TMP:2 m above ground:42 hour fcst:prob <255.372:prob fcst 255/255 | 236:401436920:d=2026120806:TMP:2 m above ground:42 hour fcst:prob <270.928:prob fcst 255/255 | 237:402520432:d=2026120806:TMP:2 m above ground:42 hour fcst:prob <273.15:prob fcst 255/255 | 238:403733826:d=2026120806:TMP:2 m above ground:42 hour fcst:prob >299.817:prob fcst 255/255
+Example TMP: 235:411177996:d=2026120906:TMP:2 m above ground:42 hour fcst:prob <255.372:prob fcst 255/255 | 236:411664432:d=2026120906:TMP:2 m above ground:42 hour fcst:prob <270.928:prob fcst 255/255 | 237:412734988:d=2026120906:TMP:2 m above ground:42 hour fcst:prob <273.15:prob fcst 255/255 | 238:413854222:d=2026120906:TMP:2 m above ground:42 hour fcst:prob >299.817:prob fcst 255/255
 
 f042  matching MAX percentiles: 0
 f048 total idx lines: 417, TMP lines: 62, 18h: 0
-Example TMP: 236:404415182:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob <255.372:prob fcst 255/255 | 237:404883630:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob <270.928:prob fcst 255/255 | 238:405725638:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob <273.15:prob fcst 255/255 | 239:406761253:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob >299.817:prob fcst 255/255
+Example TMP: 236:414451812:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob <255.372:prob fcst 255/255 | 237:414920191:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob <270.928:prob fcst 255/255 | 238:415761993:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob <273.15:prob fcst 255/255 | 239:416788952:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob >299.817:prob fcst 255/255
 
 f048  matching MAX percentiles: 30
-236:404415182:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob <255.372:prob fcst 255/255
-237:404883630:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob <270.928:prob fcst 255/255
-238:405725638:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob <273.15:prob fcst 255/255
-239:406761253:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob >299.817:prob fcst 255/255
-240:407376050:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob >305.372:prob fcst 255/255
-241:407848514:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob >310.928:prob fcst 255/255
-242:408316893:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob >316.483:prob fcst 255/255
-243:408785272:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:prob >322.039:prob fcst 255/255
-244:409253651:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:0% level
-245:411485096:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:5% level
-246:413683130:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:10% level
-247:415877916:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:15% level
-248:418084875:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:20% level
-249:420291269:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:25% level
-250:422491747:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:30% level
-251:424689223:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:35% level
-252:426886744:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:40% level
-253:429079302:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:45% level
-254:431272473:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:50% level
-255:433460926:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:55% level
-256:435651154:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:60% level
-257:437836782:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:65% level
-258:440023288:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:70% level
-259:442210602:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:75% level
-260:444398834:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:80% level
-261:446590809:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:85% level
-262:448753341:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:90% level
-263:450925078:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:95% level
-264:453121208:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:100% level
-265:455307953:d=2026120806:TMP:2 m above ground:30-48 hour max fcst:
+236:414451812:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob <255.372:prob fcst 255/255
+237:414920191:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob <270.928:prob fcst 255/255
+238:415761993:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob <273.15:prob fcst 255/255
+239:416788952:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob >299.817:prob fcst 255/255
+240:417403282:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob >305.372:prob fcst 255/255
+241:417887572:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob >310.928:prob fcst 255/255
+242:418356158:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob >316.483:prob fcst 255/255
+243:418824537:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:prob >322.039:prob fcst 255/255
+244:419292916:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:0% level
+245:421518768:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:5% level
+246:423716231:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:10% level
+247:425915774:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:15% level
+248:428132107:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:20% level
+249:430350414:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:25% level
+250:432538570:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:30% level
+251:434727433:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:35% level
+252:436944089:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:40% level
+253:439157283:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:45% level
+254:441373523:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:50% level
+255:443585961:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:55% level
+256:445801775:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:60% level
+257:447986302:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:65% level
+258:450172685:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:70% level
+259:452385106:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:75% level
+260:454596271:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:80% level
+261:456781862:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:85% level
+262:458964294:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:90% level
+263:461156515:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:95% level
+264:463345295:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:100% level
+265:465551745:d=2026120906:TMP:2 m above ground:30-48 hour max fcst:
 f066 total idx lines: 359, TMP lines: 31, 18h: 0
-Example TMP: 267:477134658:d=2026120806:TMP:2 m above ground:66 hour fcst:prob <255.372:prob fcst 255/255 | 268:477630773:d=2026120806:TMP:2 m above ground:66 hour fcst:prob <270.928:prob fcst 255/255 | 269:478763641:d=2026120806:TMP:2 m above ground:66 hour fcst:prob <273.15:prob fcst 255/255 | 270:479936062:d=2026120806:TMP:2 m above ground:66 hour fcst:prob >299.817:prob fcst 255/255
+Example TMP: 267:474696013:d=2026120906:TMP:2 m above ground:66 hour fcst:prob <255.372:prob fcst 255/255 | 268:475192627:d=2026120906:TMP:2 m above ground:66 hour fcst:prob <270.928:prob fcst 255/255 | 269:476369288:d=2026120906:TMP:2 m above ground:66 hour fcst:prob <273.15:prob fcst 255/255 | 270:477496716:d=2026120906:TMP:2 m above ground:66 hour fcst:prob >299.817:prob fcst 255/255
 
 f066  matching MAX percentiles: 0
 f072 total idx lines: 417, TMP lines: 62, 18h: 0
-Example TMP: 236:411422027:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob <255.372:prob fcst 255/255 | 237:411894838:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob <270.928:prob fcst 255/255 | 238:412776135:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob <273.15:prob fcst 255/255 | 239:413837119:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob >299.817:prob fcst 255/255
+Example TMP: 236:395160638:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob <255.372:prob fcst 255/255 | 237:395631679:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob <270.928:prob fcst 255/255 | 238:396744976:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob <273.15:prob fcst 255/255 | 239:397873800:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob >299.817:prob fcst 255/255
 
 f072  matching MAX percentiles: 30
-236:411422027:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob <255.372:prob fcst 255/255
-237:411894838:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob <270.928:prob fcst 255/255
-238:412776135:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob <273.15:prob fcst 255/255
-239:413837119:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob >299.817:prob fcst 255/255
-240:414453840:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob >305.372:prob fcst 255/255
-241:414937869:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob >310.928:prob fcst 255/255
-242:415406579:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob >316.483:prob fcst 255/255
-243:415874958:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:prob >322.039:prob fcst 255/255
-244:416343337:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:0% level
-245:418568904:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:5% level
-246:420771292:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:10% level
-247:422969513:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:15% level
-248:425198921:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:20% level
-249:427395017:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:25% level
-250:429613211:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:30% level
-251:431832939:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:35% level
-252:434055192:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:40% level
-253:436244826:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:45% level
-254:438461370:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:50% level
-255:440680889:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:55% level
-256:442893658:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:60% level
-257:445104816:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:65% level
-258:447316924:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:70% level
-259:449525710:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:75% level
-260:451731477:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:80% level
-261:453940644:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:85% level
-262:456152379:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:90% level
-263:458330917:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:95% level
-264:460543574:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:100% level
-265:462742310:d=2026120806:TMP:2 m above ground:54-72 hour max fcst:
+236:395160638:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob <255.372:prob fcst 255/255
+237:395631679:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob <270.928:prob fcst 255/255
+238:396744976:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob <273.15:prob fcst 255/255
+239:397873800:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob >299.817:prob fcst 255/255
+240:398461428:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob >305.372:prob fcst 255/255
+241:398933602:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob >310.928:prob fcst 255/255
+242:399401981:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob >316.483:prob fcst 255/255
+243:399870360:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:prob >322.039:prob fcst 255/255
+244:400338739:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:0% level
+245:402557066:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:5% level
+246:404774142:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:10% level
+247:406991046:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:15% level
+248:409214895:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:20% level
+249:411407662:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:25% level
+250:413596621:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:30% level
+251:415790064:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:35% level
+252:417988439:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:40% level
+253:420186727:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:45% level
+254:422388373:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:50% level
+255:424597519:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:55% level
+256:426802707:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:60% level
+257:429005016:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:65% level
+258:431206924:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:70% level
+259:433406443:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:75% level
+260:435630668:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:80% level
+261:437826595:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:85% level
+262:440020400:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:90% level
+263:442236792:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:95% level
+264:444424750:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:100% level
+265:446615651:d=2026120906:TMP:2 m above ground:54-72 hour max fcst:
 IEM NBP source probe ERROR RuntimeError: HTTP Error 422: Unprocessable Content
