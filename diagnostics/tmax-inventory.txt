@@ -1,4 +1,4 @@
-QMD temperature maximum source probe; UTC: 2026-12-17T20:00:56Z
+QMD temperature maximum source probe; UTC: 2026-12-18T01:02:18Z
 A MAX percentile is NOT automatically the NWS official daily high.
 Source cycle: 2026-12-17T00:00:00Z
 Alternative 06Z source cycle: 2026-12-17T06:00:00Z
