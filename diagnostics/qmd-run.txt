@@ -1,9 +1,9 @@
 NBM QMD point extraction status
-UTC: 2026-12-20T15:28:54Z
+UTC: 2026-12-20T19:37:16Z
 Check last 80 log lines for source inventory or decoder errors:
 Install:
 Collecting eccodes<3,>=2.38
-  Downloading eccodes-2.50.1-py3-none-any.whl.metadata (16 kB)
+  Downloading eccodes-2.51.0-py3-none-any.whl.metadata (16 kB)
 Collecting numpy (from eccodes<3,>=2.38)
   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
 Collecting attrs (from eccodes<3,>=2.38)
@@ -18,20 +18,20 @@ Collecting pycparser (from cffi->eccodes<3,>=2.38)
   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
 Collecting eckitlib==2.5.1.38 (from eccodeslib->eccodes<3,>=2.38)
   Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.5 kB)
-Downloading eccodes-2.50.1-py3-none-any.whl (91 kB)
+Downloading eccodes-2.51.0-py3-none-any.whl (91 kB)
 Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
 Downloading eccodeslib-2.50.2.38-cp312-cp312-manylinux_2_28_x86_64.whl (9.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 76.4 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 77.1 MB/s  0:00:00
 Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl (36.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 115.7 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 111.0 MB/s  0:00:00
 Downloading findlibs-0.1.5-py3-none-any.whl (10 kB)
 Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 105.1 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 152.9 MB/s  0:00:00
 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
 Installing collected packages: eckitlib, pycparser, numpy, findlibs, eccodeslib, attrs, cffi, eccodes
 
-Successfully installed attrs-26.1.0 cffi-2.1.1 eccodes-2.50.1 eccodeslib-2.50.2.38 eckitlib-2.5.1.38 findlibs-0.1.5 numpy-2.5.5 pycparser-3.12
+Successfully installed attrs-26.1.0 cffi-2.1.1 eccodes-2.51.0 eccodeslib-2.50.2.38 eckitlib-2.5.1.38 findlibs-0.1.5 numpy-2.5.5 pycparser-3.12
 Unit tests:
 test_max_fields_exact_statistical_window (test_nbm_tmax.TmaxQmdTests.test_max_fields_exact_statistical_window) ... ok
 test_period_obs_requires_all_six_hour_reports (test_nbm_tmax.TmaxQmdTests.test_period_obs_requires_all_six_hour_reports) ... ok
@@ -69,27 +69,13 @@ Ran 30 tests in 0.004s
 
 OK
 Extractor:
-QMD 2026-12-20T06:00:00+00:00 f012: fetching source inventory
-Saved 70 percentile station values
-QMD 2026-12-20T06:00:00+00:00 f024: fetching source inventory
-Saved 70 percentile station values
-QMD 2026-12-20T06:00:00+00:00 f036: fetching source inventory
-Saved 70 percentile station values
-QMD 2026-12-20T06:00:00+00:00 f048: fetching source inventory
-Saved 70 percentile station values
-QMD status: 40320 quantile values; 6636 verifying cases; 0 warnings
+QMD status: 40040 quantile values; 6580 verifying cases; 0 warnings
 18-hour Tmax:
-Tmax 2026-12-20T06:00:00Z f024: retrieving
-Decoded 35 Tmax percentile points
-Tmax 2026-12-20T06:00:00Z f048: retrieving
-Decoded 35 Tmax percentile points
-Tmax 2026-12-20T06:00:00Z f072: retrieving
-Decoded 35 Tmax percentile points
-METAR 6-hour maxima KBTR: 50
-METAR 6-hour maxima KMSY: 62
-METAR 6-hour maxima KHDC: 48
-METAR 6-hour maxima KNEW: 64
-METAR 6-hour maxima KASD: 53
-METAR 6-hour maxima KMCB: 49
-METAR 6-hour maxima KGPT: 64
+METAR 6-hour maxima KBTR: 51
+METAR 6-hour maxima KMSY: 63
+METAR 6-hour maxima KHDC: 49
+METAR 6-hour maxima KNEW: 65
+METAR 6-hour maxima KASD: 54
+METAR 6-hour maxima KMCB: 50
+METAR 6-hour maxima KGPT: 65
 18h Tmax: 3885 percentile values, 597 complete verifying cases; 0 warnings
