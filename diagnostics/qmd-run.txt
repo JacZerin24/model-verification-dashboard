@@ -1,8 +1,9 @@
 NBM QMD point extraction status
-UTC: 2026-12-20T19:37:16Z
+UTC: 2026-12-21T00:46:47Z
 Check last 80 log lines for source inventory or decoder errors:
 Install:
 Collecting eccodes<3,>=2.38
+  WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='files.pythonhosted.org', port=443): Read timed out. (read timeout=15)")': /packages/15/6c/e2183191901532897723d121861cfa196d8c5034eeeafa523f49170af669/eccodes-2.51.0-py3-none-any.whl.metadata
   Downloading eccodes-2.51.0-py3-none-any.whl.metadata (16 kB)
 Collecting numpy (from eccodes<3,>=2.38)
   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
@@ -22,12 +23,12 @@ Downloading eccodes-2.51.0-py3-none-any.whl (91 kB)
 Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
 Downloading eccodeslib-2.50.2.38-cp312-cp312-manylinux_2_28_x86_64.whl (9.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 77.1 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 263.4 MB/s  0:00:00
 Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl (36.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 111.0 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 63.5 MB/s  0:00:00
 Downloading findlibs-0.1.5-py3-none-any.whl (10 kB)
 Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 152.9 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 347.5 MB/s  0:00:00
 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
 Installing collected packages: eckitlib, pycparser, numpy, findlibs, eccodeslib, attrs, cffi, eccodes
 
@@ -65,17 +66,25 @@ test_reject_wrong_boundary_and_missing_report (test_tmax_observations.TmaxObserv
 test_six_hour_remarks_and_signed_tenths (test_tmax_observations.TmaxObservationTests.test_six_hour_remarks_and_signed_tenths) ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 0.004s
+Ran 30 tests in 0.005s
 
 OK
 Extractor:
+QMD 2026-12-20T12:00:00+00:00 f012: fetching source inventory
+Saved 70 percentile station values
+QMD 2026-12-20T12:00:00+00:00 f024: fetching source inventory
+Saved 70 percentile station values
+QMD 2026-12-20T12:00:00+00:00 f036: fetching source inventory
+Saved 70 percentile station values
+QMD 2026-12-20T12:00:00+00:00 f048: fetching source inventory
+Saved 70 percentile station values
 QMD status: 40040 quantile values; 6580 verifying cases; 0 warnings
 18-hour Tmax:
-METAR 6-hour maxima KBTR: 51
-METAR 6-hour maxima KMSY: 63
-METAR 6-hour maxima KHDC: 49
-METAR 6-hour maxima KNEW: 65
-METAR 6-hour maxima KASD: 54
-METAR 6-hour maxima KMCB: 50
-METAR 6-hour maxima KGPT: 65
+METAR 6-hour maxima KBTR: 48
+METAR 6-hour maxima KMSY: 60
+METAR 6-hour maxima KHDC: 46
+METAR 6-hour maxima KNEW: 62
+METAR 6-hour maxima KASD: 51
+METAR 6-hour maxima KMCB: 47
+METAR 6-hour maxima KGPT: 62
 18h Tmax: 3885 percentile values, 597 complete verifying cases; 0 warnings
