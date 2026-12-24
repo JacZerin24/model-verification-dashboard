@@ -19,6 +19,8 @@ import urllib.request
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from durable import seed_existing, preserve, observation_usable
+from verification_store import deterministic_case, write_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "data" / "archive"
@@ -225,11 +227,13 @@ def closest_observation(obs, valid, element, tolerance_seconds=2400):
     if not obs:
         return None
     times = [r["valid"] for r in obs]
-    pos = bisect.bisect_left(times, valid)
-    candidates = obs[max(0, pos - 1):pos + 2]
-    candidates = [x for x in candidates if x.get(element) is not None
-                  and abs((dt(x["valid"]) - dt(valid)).total_seconds()) <= tolerance_seconds]
-    return min(candidates, key=lambda x: abs((dt(x["valid"]) - dt(valid)).total_seconds())) if candidates else None
+    target = dt(valid)
+    lower = iso(target - timedelta(seconds=tolerance_seconds))
+    upper = iso(target + timedelta(seconds=tolerance_seconds))
+    lo, hi = bisect.bisect_left(times, lower), bisect.bisect_right(times, upper)
+    candidates = [x for x in obs[lo:hi] if observation_usable(x, element)
+                  and abs((dt(x["valid"]) - target).total_seconds()) <= tolerance_seconds]
+    return min(candidates, key=lambda x: (abs((dt(x["valid"]) - target).total_seconds()), x["valid"])) if candidates else None
 
 
 def calculate(forecasts, observations, now):
@@ -291,7 +295,7 @@ def calculate(forecasts, observations, now):
 
 
 
-def calculate_fair(forecasts, observations, now):
+def calculate_fair(forecasts, observations, now, case_sink=None):
     """Rank guidance on identical station/valid/element cases within each lead bin.
 
     For each product and verifying time choose the model cycle with lead closest
@@ -330,7 +334,7 @@ def calculate_fair(forecasts, observations, now):
                 rank = (abs(lead_hours - center), -dt(f["init"]).timestamp())
                 previous = selected.get(key)
                 if previous is None or rank < previous[0]:
-                    selected[key] = (rank, f[element])
+                    selected[key] = (rank, f)
     grouped = defaultdict(dict)
     for (station, element, valid, lead, model), (_, forecast_value) in selected.items():
         grouped[(station, element, valid, lead)][model] = forecast_value
@@ -347,7 +351,9 @@ def calculate_fair(forecasts, observations, now):
         if observation is None:
             continue
         common_count += 1
-        errors = {model: forecasts_by_model[model] - observation[element]
+        if case_sink is not None:
+            case_sink.append(deterministic_case(station, element, valid, lead, forecasts_by_model, observation, expected))
+        errors = {model: forecasts_by_model[model][element] - observation[element]
                   for model in expected}
         best_abs = min(abs(value) for value in errors.values())
         winners = [model for model, err in errors.items()
@@ -416,6 +422,7 @@ def source_health(forecasts, observations, now, warnings=()):
 
 def run(offline=False, backfill_days=0):
     now = utcnow()
+    seed_existing()
     cutoff = iso(now - timedelta(days=35))
     forecasts = read_archive("forecasts.json")
     observations = read_archive("observations.json")
@@ -432,6 +439,7 @@ def run(offline=False, backfill_days=0):
                         historic = fetch_historical_mos(station, model, start, end)
                         if not historic:
                             raise ValueError("No archived station forecasts returned")
+                        preserve("forecasts", historic, utcnow(), "backfill")
                         new_forecasts.extend(historic)
                         print(f"Historical MOS {station} {model}: {len(historic)}", flush=True)
                     except (RuntimeError, ValueError, KeyError) as exc:
@@ -442,6 +450,7 @@ def run(offline=False, backfill_days=0):
                     rows = fetch_mos(station, model)
                     if not rows:
                         raise ValueError("Empty station forecast response")
+                    preserve("forecasts", rows, utcnow(), "live")
                     new_forecasts.extend(rows)
                     print(f"MOS {station} {model}: {len(rows)}")
                 except (RuntimeError, ValueError, KeyError, json.JSONDecodeError) as exc:
@@ -450,6 +459,7 @@ def run(offline=False, backfill_days=0):
                 rows = fetch_asos(station, STATIONS[station], now, days=min(35, backfill_days + 5) if backfill_days else 5)
                 if not rows:
                     raise ValueError("No station observations returned")
+                preserve("observations", rows, utcnow(), "live")
                 new_obs.extend(rows)
                 print(f"ASOS {station}: {len(rows)}")
             except (RuntimeError, ValueError, KeyError) as exc:
@@ -459,9 +469,11 @@ def run(offline=False, backfill_days=0):
     active = [x for x in forecasts if x.get('model') in MODELS]
     scores, latest, recent_obs, recent_pairs, matched = calculate(active, observations, now)
     health = source_health(active, observations, now, warnings)
-    fair_scores, daily_scores, common_count = calculate_fair(forecasts, observations, now)
+    cases = []
+    fair_scores, daily_scores, common_count = calculate_fair(forecasts, observations, now, case_sink=cases)
     write_json(ARCHIVE / "forecasts.json", forecasts)
     write_json(ARCHIVE / "observations.json", observations)
+    research = write_cases("deterministic", cases, now, [ARCHIVE/"forecasts.json", ARCHIVE/"observations.json"], common_count)
     write_json(OUTPUT, {
         "generatedAt": iso(now),
         "dataStatus": ("awaiting_data" if not fair_scores else "degraded" if any(x["status"] != "healthy" for x in health) else "active"),
@@ -472,7 +484,8 @@ def run(offline=False, backfill_days=0):
         # Publish aggregate verification only. The 30-day forecast archive stays
         # in data/archive; unnecessary raw trajectories would make Pages JSON huge.
         "scores": [], "fairScores": fair_scores, "dailyScores": daily_scores,
-        "rankingMethod": "fixed-active-products-common-station-valid-time-lead-bin-v2",
+        "rankingMethod": "fixed-active-products-common-station-valid-time-lead-bin-v3",
+        "researchDataset": {"schemaVersion":1,"caseCount":research["case_count"],"method":research["method"]},
         "comparisonProducts": COMPARISON_PRODUCTS,
         "latestForecasts": [], "recentObservations": [], "recentPairs": [],
         "quality": {

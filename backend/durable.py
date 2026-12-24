@@ -162,6 +162,8 @@ def preserve(dataset, rows, captured_at=None, mode="legacy", root=DURABLE, recor
     for day, items in sorted(grouped.items()):
         rel = f"{dataset}/{day[:4]}/{day[5:7]}/{day}.jsonl.gz"
         path = root / rel
+        if rel in c["partitions"] and (not path.exists() or sha_file(path) != c["partitions"][rel]["sha256"]):
+            raise ValueError("Existing partition integrity failure: "+rel)
         old = read_rows(path)
         latest = {x["logical_key"]:x for x in old}
         changed = False
@@ -170,6 +172,7 @@ def preserve(dataset, rows, captured_at=None, mode="legacy", root=DURABLE, recor
             if prev and prev["content_id"] == item["content_id"] and (prev["first_seen_at"] or not receipt):
                 continue
             record = {**item, "first_seen_at":receipt,
+                      "acquisition_reference":("https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py" if mode=="backfill" and dataset=="forecasts" else item["source_reference"] if receipt else None),
                       "availability_basis":"collector_receipt_upper_bound" if receipt else "unknown_legacy",
                       "capture_mode":mode, "archive_recorded_at":recorded,
                       "previous_record_id":prev["record_id"] if prev else None}

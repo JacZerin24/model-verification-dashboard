@@ -6,6 +6,7 @@ All three 6-hour windows must be available to estimate an 18-hour peak.
 from datetime import timedelta
 import re
 from pipeline import dt, iso
+from durable import observation_usable
 
 SIX_HOUR_MAX = re.compile(r"(?<![A-Z0-9])1([01])(\d{3})(?!\d)")
 
@@ -41,7 +42,7 @@ def observed_period_max(reports, period_end, hours=18, tolerance_minutes=20):
         expected = end - timedelta(hours=remaining)
         candidates = []
         for report in reports:
-            if report.get("max6h") is None:
+            if not observation_usable(report, "max6h"):
                 continue
             timestamp = dt(report["valid"])
             delta = abs((timestamp - expected).total_seconds())
@@ -49,7 +50,7 @@ def observed_period_max(reports, period_end, hours=18, tolerance_minutes=20):
                 candidates.append((delta, report["max6h"], report["valid"]))
         if not candidates:
             return None
-        _, value, actual_at = min(candidates, key=lambda item:item[0])
+        _, value, actual_at = min(candidates, key=lambda item:(item[0],item[2]))
         maxima.append(value)
         sources.append(actual_at)
     return {

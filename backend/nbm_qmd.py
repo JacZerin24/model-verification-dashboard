@@ -21,6 +21,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pipeline import ARCHIVE, ROOT, STATIONS, closest_observation, dt, iso, read_archive, utcnow, write_json
+from durable import seed_existing, preserve
+from verification_store import quantile_case, write_cases
 
 AWS = "https://noaa-nbm-grib2-pds.s3.amazonaws.com"
 OUTPUT = ROOT / "public" / "data" / "qmd.json"
@@ -240,7 +242,7 @@ def attach_same_cycle_guidance(cases, forecasts):
     return enriched, counts
 
 
-def verify(records, observations, now):
+def verify(records, observations, now, case_limit=2500, tolerance_seconds=2400):
     obs = defaultdict(list)
     for x in observations:
         obs[x["station"]].append(x)
@@ -260,7 +262,7 @@ def verify(records, observations, now):
             continue
         if not all(q[a] <= q[b] for a,b in zip(PERCENTILES, PERCENTILES[1:])):
             continue
-        verifying = closest_observation(obs[station], valid, element)
+        verifying = closest_observation(obs[station], valid, element, tolerance_seconds=tolerance_seconds)
         if verifying is None:
             continue
         y = verifying[element]
@@ -326,7 +328,7 @@ def verify(records, observations, now):
     scored.sort(key=lambda x: (x["station"], x["element"], x["lead"], x["days"]))
     case_details.sort(key=lambda case: (case["valid"], case["station"],
                                          case["element"], case["lead"]), reverse=True)
-    return scored, matched_cases, case_details[:2500]
+    return scored, matched_cases, case_details if case_limit is None else case_details[:case_limit]
 
 
 def available_qmd_cycles(now, days):
@@ -360,6 +362,7 @@ def main():
     if not 1 <= args.days <= 30:
         parser.error("--days must be between 1 and 30")
     now = utcnow()
+    seed_existing()
     previous = json.loads(ARCHIVE_FILE.read_text()) if ARCHIVE_FILE.exists() else []
     records = {tuple(row[key] for key in ("station","element","percentile","init","lead")):row
                for row in previous if row.get("valid","") >= iso(now-timedelta(days=35))}
@@ -379,6 +382,7 @@ def main():
                     subset=fetch_cycle(cycle,lead,dict(list(STATIONS.items())[:args.max_stations]))
                     if not subset:
                         raise ValueError("No valid station samples decoded")
+                    preserve("qmd_forecasts", subset, utcnow(), "backfill" if cycle < now-timedelta(hours=24) else "live")
                     for row in subset:
                         records[tuple(row[key] for key in ("station","element","percentile","init","lead"))]=row
                     print(f"Saved {len(subset)} percentile station values",flush=True)
@@ -388,13 +392,16 @@ def main():
                     print("WARNING "+warning,flush=True)
     archive=sorted(records.values(),key=lambda r:(r["init"],r["lead"],r["station"],r["element"],r["percentile"]))
     observations=read_archive("observations.json")
-    scores, matched, case_details=verify(archive,observations,now)
+    scores, matched, full_cases=verify(archive,observations,now,case_limit=None)
+    case_details=full_cases[:2500]
     # Archive MOS guidance is only overlaid when its original run matches
     # the exact QMD initialization and valid time. Never borrow a newer run.
     case_details, guidance_counts = attach_same_cycle_guidance(
         case_details, read_archive("forecasts.json"))
     write_json(ARCHIVE_FILE,archive)
+    research=write_cases("qmd", [quantile_case(c,"qmd") for c in full_cases], now, [ARCHIVE_FILE, ARCHIVE/"observations.json"], matched)
     write_json(OUTPUT,{
+        "researchDataset":{"schemaVersion":1,"caseCount":research["case_count"],"method":research["method"]},
         "generatedAt":iso(now),
         "source":"NOAA AWS NBM QMD CONUS GRIB2 / nearest gridpoint",
         "dataStatus":"verified" if scores else ("collecting" if archive else "unavailable"),
