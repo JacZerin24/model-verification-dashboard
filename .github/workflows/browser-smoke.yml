@@ -25,7 +25,17 @@ jobs:
         run: |
           python -m unittest discover -s backend -p 'test_*.py' -v
           python backend/pipeline.py --offline
+          python backend/nbm_qmd.py --no-network
+          python backend/nbm_tmax.py --no-network
+          python backend/check_research.py --dataset deterministic --dataset qmd --dataset tmax
           python scripts/check-data-health.py --offline-regression
+      - name: Upload research validation manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-validation-manifests
+          path: |
+            data/durable/catalog.json
+            data/verification/*/manifest.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

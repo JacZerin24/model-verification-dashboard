@@ -140,6 +140,21 @@ class PipelineTests(unittest.TestCase):
         failed = source_health(f,o,now,["KBTR GFS: HTTP 503"])
         self.assertEqual(next(x["status"] for x in failed if x["station"]=="KBTR" and x["source"]=="GFS"),"degraded")
 
+    def test_matching_scans_whole_window_and_rejects_bad_values(self):
+        obs = [{"valid":"2026-10-21T00:00:00Z","tmp":70,"dpt":75},
+               {"valid":"2026-10-21T00:01:00Z","tmp":70},
+               {"valid":"2026-10-21T00:02:00Z","tmp":70},
+               {"valid":"2026-10-21T00:03:00Z","tmp":70},
+               {"valid":"2026-10-21T00:04:00Z","tmp":70,"dpt":60}]
+        match = closest_observation(obs,"2026-10-21T00:00:00Z","dpt")
+        self.assertEqual(match["valid"],"2026-10-21T00:04:00Z")
+
+    def test_match_tie_prefers_earlier_and_exact_window(self):
+        obs = [{"valid":"2026-10-21T00:00:00Z","tmp":70},
+               {"valid":"2026-10-21T00:10:00Z","tmp":72}]
+        self.assertEqual(closest_observation(obs,"2026-10-21T00:05:00Z","tmp")["tmp"],70)
+        self.assertIsNone(closest_observation(obs,"2026-10-21T00:05:00Z","tmp",0))
+
     def test_time_tolerance(self):
         obs = [{"valid": "2026-10-21T00:50:00Z", "tmp": 70}]
         self.assertIsNone(closest_observation(obs, "2026-10-21T00:00:00Z", "tmp"))

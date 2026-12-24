@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-24",
+  "entries": [
+    {
+      "products": [
+        "NBS",
+        "NBE",
+        "NBM_QMD"
+      ],
+      "effective_from": "2026-08-21T19:00:00Z",
+      "model_version": "5.0.15",
+      "configuration_epoch": "NBM-5.0.15-pre-RRFS-transition",
+      "version_notice": "NWS SCN 26-74",
+      "reference": "https://www.weather.gov/notification"
+    },
+    {
+      "products": [
+        "NBS",
+        "NBE",
+        "NBM_QMD"
+      ],
+      "effective_from": "2026-11-03T12:00:00Z",
+      "model_version": "5.0.15",
+      "configuration_epoch": "NBM-RRFS-input-transition-2026-11-03",
+      "version_notice": "NWS SCN 26-74",
+      "configuration_notice": "NWS SCN 26-89",
+      "reference": "https://www.weather.gov/notification",
+      "note": "Latest documented version; SCN 26-89 changes Core/QM inputs but does not identify a replacement version number."
+    }
+  ]
+}

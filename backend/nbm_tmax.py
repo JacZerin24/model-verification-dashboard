@@ -26,6 +26,8 @@ from pipeline import (
     write_json,
 )
 from tmax_observations import observed_period_max, parse_metar_max_csv
+from durable import seed_existing, preserve
+from verification_store import quantile_case, write_cases
 
 OUTPUT = ROOT / "public" / "data" / "tmax.json"
 FORECAST_ARCHIVE = ARCHIVE / "tmax_forecasts.json"
@@ -121,6 +123,7 @@ def count_distinct_observed_windows(cases):
 
 def run(no_network=False, days=7):
     now = utcnow()
+    seed_existing()
     archive_cutoff = iso(now - timedelta(days=35))
     old = json.loads(FORECAST_ARCHIVE.read_text()) if FORECAST_ARCHIVE.exists() else []
     existing = {
@@ -146,6 +149,7 @@ def run(no_network=False, days=7):
                     values = fetch_tmax(cycle, lead, STATIONS)
                     if not values:
                         raise ValueError("No sampled Tmax grid values")
+                    preserve("tmax_forecasts", values, utcnow(), "backfill" if cycle < now-timedelta(hours=24) else "live")
                     for row in values:
                         key = (row["station"], row["init"], row["valid"], row["percentile"])
                         existing[key] = row
@@ -155,6 +159,7 @@ def run(no_network=False, days=7):
         for station, meta in STATIONS.items():
             try:
                 recent = fetch_metar_groups(station, meta, now, days=min(35,days+5))
+                preserve("metar_max6h", recent, utcnow(), "live")
                 metar = merge(metar, recent, ("station","valid"), archive_cutoff)
                 print(f"METAR 6-hour maxima {station}: {len(recent)}",flush=True)
             except Exception as exc:
@@ -163,11 +168,12 @@ def run(no_network=False, days=7):
     archive = sorted(existing.values(), key=lambda r:(r["valid"],r["station"],r["init"],r["percentile"]))
     metar = [r for r in metar if r.get("valid","") >= archive_cutoff]
     observations, periods = build_period_observations(archive, metar)
-    scores, matched, case_details = verify(archive, observations, now)
+    scores, matched, full_cases = verify(archive, observations, now, case_limit=None, tolerance_seconds=0)
+    case_details = full_cases[:2500]
     # Several forecast cycles can verify against the same observed 18h window.
     # Report the number of distinct observed station/window events separately
     # from the number of matched forecast vintages.
-    distinct_observed_windows = count_distinct_observed_windows(case_details)
+    distinct_observed_windows = count_distinct_observed_windows(full_cases)
     for item in scores:
         item["element"] = "tmax18"
     for case in case_details:
@@ -179,7 +185,9 @@ def run(no_network=False, days=7):
             case["observationSource"] = match["source"]
     write_json(FORECAST_ARCHIVE, archive)
     write_json(OBS_ARCHIVE, metar)
+    research = write_cases("tmax", [quantile_case(c,"tmax",periods[(c["station"],c["valid"])]) for c in full_cases], now, [FORECAST_ARCHIVE,OBS_ARCHIVE], matched)
     write_json(OUTPUT, {
+        "researchDataset":{"schemaVersion":1,"caseCount":research["case_count"],"method":research["method"]},
         "generatedAt": iso(now),
         "dataStatus": "verified" if scores else ("collecting" if archive else "unavailable"),
         "source":"NOAA NBM QMD 18-hour MAX; ASOS 6-hour METAR extremes",
