@@ -1,7 +1,7 @@
 import json
 import unittest
 from datetime import datetime,timezone
-from grid_sources import PRODUCTS,urls,eligible_cycles
+from grid_sources import PRODUCTS,urls,eligible_cycles,supported_leads
 from grid_guidance import noaa_inventory,ecmwf_inventory,pair_cases,scores
 from durable import normalize
 
@@ -31,6 +31,17 @@ class GridTests(unittest.TestCase):
         self.assertEqual(selected["dpt"][:2],(200,279))
         self.assertNotIn("u",noaa_inventory(idx,280,"mean",24))
         with self.assertRaises(ValueError): noaa_inventory(idx,100,"deterministic",24)
+    def test_rap_multifield_offsets(self):
+        idx="1:0:d=2026122409:TMP:2 m above ground:24 hour fcst:\n2.1:80:d=2026122409:UGRD:10 m above ground:24 hour fcst:\n2.2:80:d=2026122409:VGRD:10 m above ground:24 hour fcst:\n3:200:d=2026122409:DPT:2 m above ground:24 hour fcst:"
+        selected=noaa_inventory(idx,280,"deterministic",24)
+        self.assertEqual(selected["u"][:2],(80,199))
+        self.assertEqual(selected["v"][:2],(80,199))
+        self.assertEqual(selected["v"][2]["submessage"],2)
+    def test_non_synoptic_nbm_lead_plan(self):
+        c=self.cycle.replace(hour=9)
+        self.assertIn(48,supported_leads("NBM_CORE",c))
+        self.assertNotIn(240,supported_leads("NBM_CORE",c))
+        self.assertIn(240,supported_leads("NBM_CORE",self.cycle))
     def test_nbm_std_dev_not_selected(self):
         idx="1:0:d=2026122400:DPT:2 m above ground:24 hour fcst:\n2:100:d=2026122400:DPT:2 m above ground:24 hour fcst:ens std dev:\n3:200:d=2026122400:TMP:2 m above ground:24 hour fcst:"
         self.assertEqual(noaa_inventory(idx,300,"deterministic",24)["dpt"][:2],(0,99))
