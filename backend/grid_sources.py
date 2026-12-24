@@ -23,9 +23,9 @@ PRODUCTS={
     "GFS_RAW":Product("GFS (raw)","Global",LONG,6,"NOAA GFS"),
     "GEFS_MEAN":Product("GEFS mean","Global ensemble",LONG,8,"NOAA GEFS","mean"),
     "IFS":Product("ECMWF IFS","Global",LONG,9,"ECMWF open data"),
-    "IFS_ENS50":Product("IFS ENS · 50 perturbed-member mean","Global ensemble",(24,48,72,96,120,144,168,192,216,240),10,"ECMWF open data","members",50),
+    "IFS_ENS50":Product("IFS ENS · 50 perturbed-member mean","Global ensemble",(24,48,72,120),10,"ECMWF open data","members",50),
     "AIFS":Product("ECMWF AIFS Single","AI deterministic",LONG,8,"ECMWF open data"),
-    "AIFS_ENS50":Product("AIFS ENS · 50 perturbed-member mean","AI ensemble",(24,48,72,96,120,144,168,192,216,240),10,"ECMWF open data","members",50),
+    "AIFS_ENS50":Product("AIFS ENS · 50 perturbed-member mean","AI ensemble",(24,48,72,120),10,"ECMWF open data","members",50),
     "AIGFS":Product("NOAA AIGFS","AI deterministic",LONG,7,"NOAA NOMADS AIGFS"),
     "AIGEFS_MEAN":Product("NOAA AIGEFS mean","AI ensemble",LONG,9,"NOAA NOMADS AIGEFS","mean"),
     "HGEFS_MEAN":Product("NOAA HGEFS mean","Hybrid ensemble",LONG,9,"NOAA NOMADS HGEFS","mean"),
@@ -40,6 +40,11 @@ def eligible_cycles(now, model, count=2):
     else:
         t-=timedelta(hours=t.hour%6)
     return [t-timedelta(hours=6*i) for i in range(count)]
+
+def supported_leads(model,cycle):
+    # IFS 06/18Z runs are shorter than the 00/12Z runs.
+    return tuple(h for h in PRODUCTS[model].leads if not
+                 (model.startswith("IFS") and cycle.hour in (6,18) and h>144))
 
 def urls(model,cycle,lead):
     d,h=cycle.strftime("%Y%m%d"),cycle.strftime("%H")

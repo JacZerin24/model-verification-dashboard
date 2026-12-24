@@ -52,6 +52,14 @@ class GridTests(unittest.TestCase):
         score=next(s for s in scores(cases,self.now) if s["station"]=="ALL" and s["days"]==30)
         self.assertEqual(score["mae"],3)
         self.assertEqual(score["nbmMAE"],1)
+    def test_period_gust_is_not_instantaneous(self):
+        row={"station":"KBTR","init":"2026-12-24T00:00:00Z","valid":"2026-12-25T00:00:00Z","lead":24,
+             "model":"IFS","source":"ECMWF","source_reference":"https://example.invalid/grid","guidance_kind":"deterministic",
+             "tmp":70,"gstmax":32,"gustPeriodStart":"2026-12-24T18:00:00Z","gustPeriodEnd":"2026-12-25T00:00:00Z"}
+        gust=next(x for x in normalize("grid_forecasts",row) if x["element"]=="gstmax")
+        self.assertEqual(gust["statistic"],"period_maximum")
+        self.assertNotEqual(gust["valid_start"],gust["valid_end"])
+        self.assertEqual(gust["unit"],"kt")
     def test_native_normalization_no_mos_substitution(self):
         row={"station":"KBTR","init":"2026-12-24T00:00:00Z","valid":"2026-12-25T00:00:00Z","lead":24,"tmp":70,
              "model":"GEFS_MEAN","source":"NOAA GEFS","source_reference":"https://example.invalid/grid","guidance_kind":"mean"}

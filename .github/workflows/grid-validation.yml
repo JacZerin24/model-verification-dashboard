@@ -16,7 +16,7 @@ concurrency:
 jobs:
   actual-source-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,10 +26,15 @@ jobs:
         run: python -m pip install 'eccodes>=2.42,<3'
       - name: Unit tests
         run: python -m unittest discover -s backend -p 'test_*.py' -v
-      - name: Retrieve and validate actual native data at 24h
+      - name: Retrieve and validate all 14 actual native data feeds at 24h
         run: |
           set -o pipefail
-          python backend/grid_guidance.py --leads 24 --cycles 1 --require NBM_CORE HRRR GFS_RAW | tee /tmp/grid-validation.log
+          python backend/grid_guidance.py --leads 24 --cycles 1 --require NBM_CORE HRRR RRFS REFS_MEAN RAP GFS_RAW GEFS_MEAN IFS IFS_ENS50 AIFS AIFS_ENS50 AIGFS AIGEFS_MEAN HGEFS_MEAN | tee /tmp/grid-validation.log
+      - name: Validate additional native leads and past verifying cases
+        run: |
+          set -o pipefail
+          python backend/grid_guidance.py --models NBM_CORE HRRR RRFS REFS_MEAN RAP GFS_RAW GEFS_MEAN IFS AIFS AIGFS AIGEFS_MEAN HGEFS_MEAN --leads 6 48 72 120 240 --cycles 1 | tee -a /tmp/grid-validation.log
+          python backend/grid_guidance.py --models NBM_CORE HRRR RRFS REFS_MEAN RAP GFS_RAW GEFS_MEAN IFS AIFS AIGFS AIGEFS_MEAN HGEFS_MEAN --leads 24 --cycles 1 --historical-hours 36 --require-pairs | tee -a /tmp/grid-validation.log
       - name: Upload actual source coverage and sampled data
         if: always()
         uses: actions/upload-artifact@v4

@@ -18,9 +18,9 @@ VERSION_REGISTRY = json.loads(Path(__file__).with_name("model_versions.json").re
 DATASETS = ("forecasts", "observations", "qmd_forecasts", "tmax_forecasts",
             "metar_max6h", "retired_nam_mos", "grid_forecasts")
 UNITS = {"tmp": "degF", "dpt": "degF", "wsp": "kt", "gst": "kt",
-         "tmax18": "degF", "max6h": "degF"}
+         "tmax18": "degF", "max6h": "degF", "gstmax":"kt"}
 BOUNDS = {"tmp": (-80,145), "dpt": (-100,115), "wsp": (0,160),
-          "gst": (0,180), "tmax18": (-80,145), "max6h": (-80,145)}
+          "gst": (0,180), "tmax18": (-80,145), "max6h": (-80,145), "gstmax":(0,180)}
 
 def stamp(value=None):
     if value is None:
@@ -120,7 +120,7 @@ def normalize(dataset, row):
         start = stamp(time_value(end)-timedelta(hours=6))
         fields = [("max6h",row.get("max6h"))]
     else:
-        fields = [(e,row.get(e)) for e in ("tmp","dpt","wsp","gst")]
+        fields = [(e,row.get(e)) for e in ("tmp","dpt","wsp","gst","gstmax")]
     source_ref = None
     if quantile:
         cycle = time_value(init)
@@ -140,22 +140,26 @@ def normalize(dataset, row):
             continue
         if not isinstance(value,(int,float)) or not math.isfinite(value):
             raise ValueError(f"Nonfinite/non-numeric {dataset} {element}")
+        field_start=stamp(row["gustPeriodStart"]) if element=="gstmax" else start
+        field_statistic=("ensemble_mean_of_period_maximum" if row.get("guidance_kind")=="mean" else "period_maximum") if element=="gstmax" else statistic
+        if element=="gstmax" and (field_start>=end or stamp(row["gustPeriodEnd"])!=end):
+            raise ValueError("Invalid gust period")
         payload = {
             "schema_version": SCHEMA_VERSION, "dataset":dataset,
             "kind":"forecast" if forecast else "observation",
             "station":row["station"], "product":product, "source":source,
             "source_reference":source_ref, "element":element, "unit":UNITS[element],
-            "statistic":statistic, "percentile":int(row["percentile"]) if quantile else None,
+            "statistic":field_statistic, "percentile":int(row["percentile"]) if quantile else None,
             "value":float(value), "init_time":init, "issued_at":row.get("issued_at"),
-            "valid_start":start, "valid_end":end,
+            "valid_start":field_start, "valid_end":end,
             "lead_hours":float(row["lead"]) if forecast else None,
             **version_metadata(product,init,version),
             "qc_flags":qc_flags(row,element,value),
-            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata","fieldMetadata","guidance_kind","ensemble_members","ensemble_member_values","ensemble_spread","ensemble_member_fields","ensemble_spread_fields") if k in row},
+            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata","fieldMetadata","guidance_kind","ensemble_members","ensemble_member_values","ensemble_spread","ensemble_member_fields","ensemble_spread_fields","gustPeriodStart","gustPeriodEnd") if k in row},
         }
         if forecast and (time_value(end)-time_value(init)).total_seconds()/3600 != payload["lead_hours"]:
             raise ValueError("Initialization/valid/lead mismatch")
-        payload["logical_key"] = logical_key(dataset,row["station"],product,element,statistic,payload["percentile"],init,start,end)
+        payload["logical_key"] = logical_key(dataset,row["station"],product,element,field_statistic,payload["percentile"],init,field_start,end)
         payload["content_id"] = digest(payload)
         yield payload
 
