@@ -29,6 +29,7 @@ jobs:
           python backend/nbm_tmax.py --no-network
           python backend/check_research.py --dataset deterministic --dataset qmd --dataset tmax
           python backend/grid_guidance.py --offline
+          python backend/forecast_explorer.py
           python scripts/check-data-health.py --offline-regression
       - name: Upload research validation manifests
         uses: actions/upload-artifact@v4
@@ -40,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test exact valid-time and threshold client calculations
+        run: node --experimental-strip-types --test scripts/forecast-logic.test.mjs
       - name: Install application and browser smoke dependencies
         run: |
           npm install --no-audit --no-fund

@@ -75,6 +75,8 @@ jobs:
           } > diagnostics/qmd-run.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python backend/forecast_explorer.py
+          git add public/data/explorer
           git add diagnostics/qmd-run.txt data/durable data/verification
           if [ -f diagnostics/tmax-inventory.txt ]; then git add diagnostics/tmax-inventory.txt; fi
           if [ -f data/archive/qmd_forecasts.json ]; then git add data/archive/qmd_forecasts.json; fi

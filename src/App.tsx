@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import './styles.css'
 import GridGuidance from './GridGuidance'
+import ForecastExplorer from './ForecastExplorer'
 import VerificationTimeSeries, { type VerificationCase } from './VerificationTimeSeries'
 
 type Station = { id: string; name: string }
@@ -57,7 +58,7 @@ type QmdCase = VerificationCase & {
 type QmdData = { generatedAt:string|null; dataStatus:string; scores:QmdScore[];
  recentCases?:QmdCase[]; timeseries?:VerificationCase[]; verificationType?:string;
  quality:{archivedQuantilePoints:number;completeVerifyingCases:number;distinctObservedStationWindows?:number;warnings:string[];sourceCycles?:string;sourceHealth?:QuantileHealth} }
-type Tab = 'rankings' | 'stations' | 'percentiles' | 'grid' | 'about'
+type Tab = 'rankings' | 'stations' | 'percentiles' | 'grid' | 'explorer' | 'about'
 type Lead = '0-12' | '12-24' | '24-48' | '48-72' | '72-120'
 const LEAD_OPTIONS: {value: Lead; label: string; short: string}[] = [
   {value: '0-12', label: '0–12 hours', short: '0–12h'},
@@ -154,7 +155,7 @@ function App() {
   const [qmdDays,setQmdDays]=useState('7')
   const [loading,setLoading]=useState(true)
   const [refresh,setRefresh]=useState(0)
-  const [tab,setTab]=useState<Tab>('rankings')
+  const [tab,setTab]=useState<Tab>('explorer')
   const [menuOpen,setMenuOpen]=useState(false)
   const [station,setStation]=useState('ALL')
   const [element,setElement]=useState('tmp')
@@ -243,6 +244,7 @@ function App() {
     return [...daysMap.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)))
   },[allDaily,station,element,lead,days])
   const nav: {id:Tab; label:string;icon:typeof BarChart3;subtitle:string}[]=[
+    {id:'explorer',label:'Forecast explorer',subtitle:'Meteograms & decision tools',icon:Activity},
     {id:'rankings',label:'Which guidance is best?',icon:Target,subtitle:'Model rankings'},
     {id:'stations',label:'Compare stations',icon:MapPin,subtitle:'Where models excel'},
     {id:'percentiles',label:'NBM percentiles',icon:Layers3,subtitle:'Probability verification'},
@@ -303,7 +305,7 @@ function App() {
           </tbody></table></div></>:<p>Station-level health metadata not yet published.</p>}
           {[{name:'NBM QMD',value:qmd,error:qmdLoadError},{name:'NBM 18h Tmax',value:tmaxData,error:tmaxLoadError}].map(({name,value,error})=><p key={name}><strong>{name}: </strong>{error?'Load failed: '+error:!value?'Awaiting data':(value.generatedAt&&Date.now()-Date.parse(value.generatedAt)>18*3600000?'STALE · ':'')+(value.quality.sourceHealth?value.quality.sourceHealth.status+' · '+value.quality.sourceHealth.availableValues+'/'+value.quality.sourceHealth.expectedValues+' latest expected quantiles':'health metadata pending')+' · '+value.quality.completeVerifyingCases+' verifying cases · '+value.quality.warnings.length+' warnings'}</p>)}
         </details>
-        {tab==='grid'?<GridGuidance refresh={refresh}/>:tab==='rankings'||tab==='stations'?<>
+        {tab==='explorer'?<ForecastExplorer refresh={refresh}/>:tab==='grid'?<GridGuidance refresh={refresh}/>:tab==='rankings'||tab==='stations'?<>
           <div className="intro">
             <div className="eyebrow"><span className="mini-bar"/> FORECAST VERIFICATION · GULF SOUTH</div>
             <h1>{tab==='rankings'?'What guidance has been':'Where has each model been'}<br/><span>{tab==='rankings'?'most accurate lately?':'most accurate?'}</span></h1>

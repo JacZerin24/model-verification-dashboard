@@ -126,3 +126,7 @@ See [Data foundation and reproducibility](docs/data-foundation.md) for the versi
 ## Phase 3 native model guidance pilot
 
 See [native source matrix and acceptance](docs/native-guidance.md). Native grid samples and ensemble products are separate from station MOS and QMD. Initial pilot schedules 12/24h leads at major cycles, including 24h 50-perturbed-member ECMWF temperature means. The new page reports real availability and pairwise exact-vintage NBM Core comparisons; it never substitutes another model. Full forecast horizon/cycle expansion and individual source validation are gated on actual ingestion results.
+
+## Phase 4 forecast explorer
+
+See [forecast explorer methodology and acceptance](docs/forecast-explorer.md). Current native and MOS guidance plus ASOS observations, interactive station meteograms, explicit run-to-run and NBM Core comparisons, and sampled threshold/location tools. Independent research interface, not an official forecast.
