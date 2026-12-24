@@ -384,7 +384,7 @@ function App() {
                   <Placeholder title="Daily trends are building" body="This panel fills as comparable cases verify over multiple days."/>}
               </section>
             </div>
-            <div className="bottom-actions"><span><Info size={15}/> Currently available: NBM Short, NBM Extended, GFS MOS and NAM MOS. Raw GFS/NAM/ECMWF are not yet scored; actual NBM QMD percentile verification is tracked separately.</span>
+            <div className="bottom-actions"><span><Info size={15}/> Currently available: NBM Short, NBM Extended and GFS MOS. NAM MOS is retired; raw GFS/RRFS/ECMWF are not yet scored. NBM QMD verification is tracked separately.</span>
               <button className="download-action" onClick={exportCSV}><Download size={16}/> Download verified scores</button></div>
           </>:<>
             <section className="surface station-section">

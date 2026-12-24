@@ -196,7 +196,7 @@ def run(no_network=False, days=7):
             "distinctObservedStationWindows":distinct_observed_windows,
             "metarSixHourReports":len(metar),
             "completeObservedWindows":len(periods),
-            "sourceHealth":quantile_source_health(archive, (now-timedelta(hours=15)).replace(hour=6,minute=0,second=0,microsecond=0), LEADS, ("tmax18",), STATIONS),
+            "sourceHealth":quantile_source_health(archive, (now-timedelta(hours=15)).replace(hour=6,minute=0,second=0,microsecond=0), LEADS, ("tmp",), STATIONS),
             "sourceCycles":"06Z",
             "windowHours":HOURS,
             "observationToleranceMinutes":20,
