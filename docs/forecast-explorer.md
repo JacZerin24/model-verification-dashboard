@@ -1,0 +1,11 @@
+# Phase 4 — Operational forecast explorer
+The default landing page provides seven station locations, native-grid and statistical guidance, up to 72h of actual ASOS reports, up to seven days of retained initializations, and forecast valid times through +240h relative to export. The chart displays up to 24h of recent history plus the selected future horizon. Missing fields and unsupported leads remain missing; lines visually connect sampled points only. Export is station-scoped and refreshed by existing archive-writing workflows. No additional external calls are needed by the browser. MOS and raw GFS remain separate; MOS receipt time is not exported, never imputed. Native sources, receipt times and gridpoint distances are retained where present. A forecast selected from latest collected cycles does not guarantee identical issue times. Use the fixed initialization setting for that constraint.
+
+Five delivered tools:
+1. Current forecasts and observations: explicit valid time, cycle, lead, latest observation and stale-report indicators; original model values and downloadable CSV.
+2. Multi-model interactive meteogram: model toggles, horizon, station, variable, timezone, hover tooltip and exact sample selection.
+3. Cycle comparison: two distinct original cycles for one product at common valid times; no difference without an exact pair. Period maxima require matching interval.
+4. NBM departure analysis: model minus native NBM Core at exact valid time and same initialization by default; optional explicit fixed baseline. No nearest-time substitution or interpolation; display both original values and baseline cycle.
+5. Location and threshold tools: station selector, nearest supported station by user-entered coordinates and distance, sampled threshold counts/range/first/last hit. Counts are not probabilities or duration/onset estimates. Period gusts retain interval support. Arbitrary-grid location forecasts and full ensemble probability verification are not implemented.
+
+Scientific acceptance: backend export tests, pure TypeScript calculation tests, Chromium integration tests for all five modes, deployed data and live-site verification. Existing rankings, station comparison, NBM percentile verification and native-source health views remain available.

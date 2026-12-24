@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useState} from 'react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis,YAxis } from 'recharts'
 import { ELEMENTS, chartRows, cycles, departures, finite, nearestStation, points, selectVintage, threshold } from './forecastLogic'
 import type {Element,Forecast,Index,Series,StationData} from './forecastLogic'
@@ -11,7 +11,7 @@ type Mode='meteogram'|'cycles'|'departure'|'threshold'
 const MODES: {id:Mode;label:string}[]=[{id:'meteogram',label:'Meteogram'},{id:'cycles',label:'Cycle comparison'},{id:'departure',label:'NBM departures'},{id:'threshold',label:'Threshold tools'}]
 const fmt=(t:string|number|null|undefined,zone:string,short=false)=>t==null?'—':new Intl.DateTimeFormat('en-US',{timeZone:zone,month:'short',day:'numeric',hour:'numeric',minute:'2-digit',...(short?{}:{timeZoneName:'short'})}).format(new Date(t))
 const val=(v:unknown,sign=false)=>finite(v)?(sign&&v>0?'+':'')+v.toFixed(1):'—'
-const download=(rows:string[][],name:string)=>{const b=new Blob([rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n')+'\n'],{type:'text/csv'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+const download=(rows:string[][],name:string)=>{const b=new Blob([rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')+'\n'],{type:'text/csv'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 async function load<T>(path:string,refresh:number):Promise<T>{const res=await fetch(import.meta.env.BASE_URL+'data/explorer/'+path+'?refresh='+refresh,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()}
 
 export default function ForecastExplorer({refresh}:{refresh:number}){
@@ -40,9 +40,9 @@ export default function ForecastExplorer({refresh}:{refresh:number}){
  const chartData=chartRows(series,mode==='meteogram'?observations:[],element,start,end)
  const plotted=series.filter(s=>points(s.rows,element,start,end).length>0)
  const validTimes=[...new Set(series.flatMap(s=>points(s.rows,element,start,end).map(r=>r.valid)))].sort()
- const selectedValid=validTimes.includes(timePick)?timePick:validTimes.find(t=>Date.parse(t)>=current)??validTimes.at(-1)??''
+ const selectedValid=validTimes.includes(timePick)?timePick:validTimes.find(t=>Date.parse(t)>=current)??validTimes[validTimes.length-1]??''
  const recent=observations.filter(o=>Date.parse(o.valid)<=current)
- const latestObs=recent.at(-1)
+ const latestObs=recent[recent.length-1]
  const location=index?.stations.find(s=>s.id===station)
  const near=lat.trim()&&lon.trim()?nearestStation(index?.stations??[],Number(lat),Number(lon)):null
  const lim=Number(limit), validLimit=limit.trim()!==''&&finite(lim)
@@ -52,8 +52,17 @@ export default function ForecastExplorer({refresh}:{refresh:number}){
  const toggle=(id:string)=>setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])
  const updateElement=(e:Element)=>{setElement(e);setLimit(String(ELEMENTS[e].threshold));setOp(e==='tmp'?'le':'ge');setTimePick('')}
  const at=(s:Series)=>s.rows.find(r=>r.valid===selectedValid&&finite(r.values[element]))
- const exportCSV=()=>{const header=['station','product','initialization_utc','valid_utc','lead_h','element','value','unit','receipt_utc','source_url','gust_period_start_utc','gust_period_end_utc'];const csv=series.flatMap(s=>points(s.rows,element,start,end).map(r=>[station,s.label,r.init,r.valid,String(r.lead),element,String(r.values[element]),ELEMENTS[element].unit,r.receivedAt??'',r.sourceRef??'',r.gustPeriodStart??'',r.gustPeriodEnd??'']));download([header,...csv],station+'-'+mode+'-'+element+'.csv')}
- const selectedObs=recent.filter(o=>finite(o.values[element])).at(-1)
+ const exportCSV=()=>{
+   const header=['station','product','initialization_utc','valid_utc','lead_h','element','value','unit','receipt_utc','source_url','gust_period_start_utc','gust_period_end_utc','value_kind','nbm_initialization_utc','nbm_value','original_model_value','threshold_condition','threshold_value','threshold_met']
+   const csv=series.flatMap(s=>points(s.rows,element,mode==='threshold'?futureStart:start,end).map(r=>{
+     const d=mode==='departure'?depSeries.find(x=>x.id===s.id)?.rows.find(x=>x.valid===r.valid):undefined
+     return [station,mode==='cycles'?single:s.id,r.init,r.valid,String(r.lead),element,String(r.values[element]),ELEMENTS[element].unit,r.receivedAt??'',r.sourceRef??'',r.gustPeriodStart??'',r.gustPeriodEnd??'',mode==='departure'?'model_minus_nbm':'forecast',d?.baseline.init??'',d?String(d.baselineValue):'',d?String(d.original):'',mode==='threshold'?op:'',mode==='threshold'&&validLimit?String(lim):'',mode==='threshold'&&validLimit?String(op==='le'?r.values[element]!<=lim:r.values[element]!>=lim):'']
+   }))
+   if(mode==='meteogram')for(const o of observations)if(Date.parse(o.valid)>=start&&Date.parse(o.valid)<=end&&finite(o.values[element]))csv.push([station,'ASOS','',o.valid,'',element,String(o.values[element]),ELEMENTS[element].unit,'','','','','observation','','','','','',''])
+   download([header,...csv],station+'-'+mode+'-'+element+'.csv')
+ }
+ const fieldObs=recent.filter(o=>finite(o.values[element]))
+ const selectedObs=fieldObs[fieldObs.length-1]
  return <div className="fx-page">
   <div className="intro"><div className="eyebrow">OPERATIONAL FORECAST EXPLORER · GULF SOUTH</div><h1>Explore <span>forecast guidance</span></h1><p>Real archived model cycles and ASOS reports. Compare guidance at the same valid time without silently mixing model vintages.</p></div>
   {indexError&&<div className="alert warning" role="alert">Forecast index unavailable: {indexError}</div>}
@@ -70,11 +79,11 @@ export default function ForecastExplorer({refresh}:{refresh:number}){
   {stationError&&<div className="alert warning" role="alert">Station data unavailable: {stationError}</div>}
   {!active&&!stationError&&<p className="fx-empty">Loading station forecasts and observations…</p>}
   {active&&<>
-   <div className="fx-current"><div className="surface fx-metric"><span>Latest {ELEMENTS[element].label.toLowerCase()} observation</span><strong>{val(selectedObs?.values[element])} <small>{ELEMENTS[element].unit}</small></strong><small>{fmt(selectedObs?.valid,zone)} · ASOS</small></div><div className="surface fx-metric"><span>Latest ASOS report</span><strong>{latestObs?((current-Date.parse(latestObs.valid))/HOUR).toFixed(1)+' h ago':'—'}</strong><small>{staleObs?'Stale report · over 3 hours':'Actual report time, not a model estimate'}</small></div><div className="surface fx-metric"><span>Available guidance</span><strong>{Object.keys(active.latestCycles).length} products</strong><small>{active.forecasts.length.toLocaleString()} archived cycle/valid-time rows</small></div></div>
+   <div className="fx-current"><div className="surface fx-metric"><span>Latest {ELEMENTS[element].label.toLowerCase()} observation</span><strong>{val(selectedObs?.values[element])} <small>{ELEMENTS[element].unit}</small></strong><small>{fmt(selectedObs?.valid,zone)} · ASOS{selectedObs&&current-Date.parse(selectedObs.valid)>3*HOUR?" · older than 3h":""}</small></div><div className="surface fx-metric"><span>Latest ASOS report</span><strong>{latestObs?((current-Date.parse(latestObs.valid))/HOUR).toFixed(1)+' h ago':'—'}</strong><small>{staleObs?'Stale report · over 3 hours':'Actual report time, not a model estimate'}</small></div><div className="surface fx-metric"><span>Available guidance</span><strong>{Object.keys(active.latestCycles).length} products</strong><small>{active.forecasts.length.toLocaleString()} archived cycle/valid-time rows</small></div></div>
    {(stale||staleObs)&&<div className="alert warning" role="alert">{stale?'Forecast export older than 8 hours. ':''}{staleObs?'Latest ASOS report older than 3 hours.':''} Check cycle and valid times before use.</div>}
    <div className="fx-tabs" role="group" aria-label="Forecast tools">{MODES.map(m=><button key={m.id} type="button" aria-pressed={mode===m.id} className={mode===m.id?'active':''} onClick={()=>{setMode(m.id);setTimePick('')}}>{m.label}</button>)}</div>
    <section className="surface fx-panel">
-    <div className="fx-top"><div><span className="kicker">{mode==='cycles'?'RUN-TO-RUN TREND':mode==='departure'?'EXACT MATCH TO NBM CORE':mode==='threshold'?'SAMPLED THRESHOLD EXCEEDANCE':'MODEL SELECTION'}</span><h2>{MODES.find(m=>m.id===mode)?.label}</h2></div><button className="fx-button" onClick={exportCSV} disabled={!validTimes.length}>Export selected CSV</button></div>
+    <div className="fx-top"><div><span className="kicker">{mode==='cycles'?'RUN-TO-RUN TREND':mode==='departure'?'EXACT MATCH TO NBM CORE':mode==='threshold'?'SAMPLED THRESHOLD EXCEEDANCE':'MODEL SELECTION'}</span><h2>{MODES.find(m=>m.id===mode)?.label}</h2></div><button className="fx-button" onClick={exportCSV} disabled={!validTimes.length&&!(mode==="meteogram"&&recent.some(o=>finite(o.values[element])))}>Export selected CSV</button></div>
     {mode==='cycles'?<div className="fx-controls">
       <label>Product<select id="fx-cycle-product" value={single} onChange={e=>{setSingle(e.target.value);setACycle('');setBCycle('')}}>{products.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
       <label>Cycle A<select id="fx-cycle-a" value={chosenA} onChange={e=>setACycle(e.target.value)}>{modelCycles.map(c=><option key={c} value={c}>{fmt(c,'UTC')}</option>)}</select></label>
@@ -93,7 +102,7 @@ export default function ForecastExplorer({refresh}:{refresh:number}){
     {mode==='departure'&&<p className="fx-muted">Model minus NBM Core, matched by exact valid time{baseChoice==='same'?' and initialization':''}. No substitute for missing NBM points. Positive means higher than NBM.</p>}
     {element==='gstmax'&&<p className="fx-muted">Maximum gust covers the GRIB-reported interval, not an instantaneous wind gust. Departure matches require identical periods; ASOS gusts are not plotted against period maxima.</p>}
     <div className="fx-chart" aria-label={ELEMENTS[element].label+' forecast chart'}>
-     {chartData.length>0?<ResponsiveContainer width="100%" height={360}><LineChart data={chartData} margin={{top:14,right:16,bottom:8,left:8}}><CartesianGrid strokeDasharray="3 4" stroke="#d9e5e9"/><XAxis dataKey="time" type="number" scale="time" domain={[start,end]} tickFormatter={t=>fmt(t,zone,true)} minTickGap={35} fontSize={10}/><YAxis domain={['auto','auto']} unit={ELEMENTS[element].unit} width={58} fontSize={11}/><Tooltip labelFormatter={t=>fmt(Number(t),zone)} formatter={(v:number,n:string)=>[val(v,mode==='departure')+' '+ELEMENTS[element].unit,n]}/><ReferenceLine x={current} stroke="#72869a" strokeDasharray="4 4" label={{value:'NOW',position:'insideTopRight',fill:'#536b7a',fontSize:10}}/>{mode==='departure'&&<ReferenceLine y={0} stroke="#718596"/>}{mode==='threshold'&&validLimit&&<ReferenceLine y={lim} stroke="#c14c3d" strokeDasharray="5 3" ifOverflow="extendDomain" label={{value:'Threshold '+lim,position:'insideTopRight',fill:'#a84137',fontSize:11}}/>}
+     {chartData.length>0?<ResponsiveContainer width="100%" height={360}><LineChart data={chartData} margin={{top:14,right:16,bottom:8,left:8}}><CartesianGrid strokeDasharray="3 4" stroke="#d9e5e9"/><XAxis dataKey="time" type="number" scale="time" domain={[start,end]} tickFormatter={t=>fmt(t,zone,true)} minTickGap={35} fontSize={10}/><YAxis domain={['auto','auto']} unit={ELEMENTS[element].unit} width={58} fontSize={11}/><Tooltip labelFormatter={t=>fmt(Number(t),zone)} formatter={(v,n)=>[val(v,mode==='departure')+' '+ELEMENTS[element].unit,n]}/><ReferenceLine x={current} stroke="#72869a" strokeDasharray="4 4" label={{value:'NOW',position:'insideTopRight',fill:'#536b7a',fontSize:10}}/>{mode==='departure'&&<ReferenceLine y={0} stroke="#718596"/>}{mode==='threshold'&&validLimit&&<ReferenceLine y={lim} stroke="#c14c3d" strokeDasharray="5 3" ifOverflow="extendDomain" label={{value:'Threshold '+lim,position:'insideTopRight',fill:'#a84137',fontSize:11}}/>}
       {plotted.map(s=><Line key={s.id} dataKey={s.id} name={s.label} stroke={s.color} strokeWidth={2} strokeDasharray={s.dash} connectNulls type="linear" dot={{r:2}} activeDot={{r:4}} isAnimationActive={false}/>)}
       {mode==='meteogram'&&element!=='gstmax'&&<Line dataKey="observed" name="ASOS observations" stroke="#172b40" strokeWidth={2.5} dot={false} connectNulls isAnimationActive={false}/>}
      </LineChart></ResponsiveContainer>:<div className="fx-empty">No actual samples match this selection. Try another product, cycle, station, element or horizon.</div>}

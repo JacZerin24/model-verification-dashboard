@@ -21,7 +21,7 @@ export function departures(rows:Forecast[],baseline:Forecast[],element:Element,m
 export function threshold(rows:Forecast[],element:Element,limit:number,op:'ge'|'le',start:number,end:number){
  const sample=points(rows,element,start,end)
  const hit=sample.filter(r=>op==='ge'?r.values[element]!>=limit:r.values[element]!<=limit)
- return {n:sample.length,hits:hit.length,first:hit[0]?.valid,last:hit.at(-1)?.valid,min:sample.length?Math.min(...sample.map(r=>r.values[element]!)):null,max:sample.length?Math.max(...sample.map(r=>r.values[element]!)):null}
+ return {n:sample.length,hits:hit.length,first:hit[0]?.valid,last:hit[hit.length-1]?.valid,min:sample.length?Math.min(...sample.map(r=>r.values[element]!)):null,max:sample.length?Math.max(...sample.map(r=>r.values[element]!)):null}
 }
 export function nearestStation(stations:Station[],lat:number,lon:number){
  if(!finite(lat)||!finite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null
