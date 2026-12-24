@@ -40,6 +40,17 @@ async function main() {
   })
   if (server) server.on('error', e => logs.push('Preview server failed: ' + e))
   if (server) server.stderr.on('data', b => logs.push('Preview: ' + String(b).slice(0, 1200)))
+  // Probe preview readiness outside Chromium so a pre-listen connection refusal
+  // cannot be mistaken for an application network failure.
+  let ready = false
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      const response = await fetch(base, { signal: AbortSignal.timeout(4000) })
+      if (response.ok) { ready = true; break }
+    } catch { /* server is still starting */ }
+    await new Promise(resolve => setTimeout(resolve, 300))
+  }
+  insist(ready, 'Preview or production URL never became ready: ' + base)
   browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
   page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
   page.on('pageerror', error => errors.push(error.stack || String(error)))
@@ -108,6 +119,7 @@ async function main() {
 try { await main() }
 catch (error) {
   errors.push('TEST FAILURE: ' + (error.stack || error))
+  console.error(errors.join('\n'))
   process.exitCode = 1
 } finally {
   await record()
