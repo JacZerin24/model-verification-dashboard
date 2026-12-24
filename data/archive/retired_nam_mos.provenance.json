@@ -1,0 +1,7 @@
+{
+  "sourceCommit": "356d1b0e4bb776e69ac1770920e435123aa04c27",
+  "sourcePath": "data/archive/forecasts.json",
+  "recordCount": 10759,
+  "retiredAt": "2026-11-03T12:00:00Z",
+  "note": "Last pre-retirement snapshot; not necessarily complete lifetime archive."
+}
