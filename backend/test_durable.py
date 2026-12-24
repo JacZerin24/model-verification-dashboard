@@ -59,6 +59,16 @@ class DurableTests(unittest.TestCase):
         self.assertFalse(observation_usable({"tmp":70,"dpt":75},"dpt"))
         self.assertTrue(observation_usable({"tmp":70,"dpt":71},"dpt"))
         self.assertFalse(observation_usable({"wsp":20,"gst":10},"gst"))
+    def test_notice_version_and_configuration_epoch(self):
+        from durable import version_metadata
+        a=version_metadata("NBS","2026-11-03T11:00:00Z")
+        b=version_metadata("NBM_QMD","2026-11-03T12:00:00Z")
+        self.assertEqual(a["model_version"],"5.0.15")
+        self.assertEqual(b["model_version_status"],"notice_attributed")
+        self.assertNotEqual(a["configuration_epoch"],b["configuration_epoch"])
+        self.assertIsNone(version_metadata("GFS","2026-12-24T12:00:00Z")["model_version"])
+        self.assertEqual(version_metadata("NBS","2026-12-24T12:00:00Z","6.0")["model_version_status"],"reported")
+
     def test_case_manifest_and_no_silent_truncation(self):
         case={"station":"KBTR","element":"tmp","valid_start":self.row["valid"],"valid_end":self.row["valid"],
               "lead_bin":"24-48","observed":70,"observed_at":self.row["valid"],"observation_source":"ASOS",

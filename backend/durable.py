@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "data" / "archive"
 DURABLE = ROOT / "data" / "durable"
 SCHEMA_VERSION = 1
+VERSION_REGISTRY = json.loads(Path(__file__).with_name("model_versions.json").read_text())
 DATASETS = ("forecasts", "observations", "qmd_forecasts", "tmax_forecasts",
             "metar_max6h", "retired_nam_mos")
 UNITS = {"tmp": "degF", "dpt": "degF", "wsp": "kt", "gst": "kt",
@@ -79,6 +80,22 @@ def observation_usable(row, element):
     value = row.get(element)
     return value is not None and not qc_flags(row, element, value)
 
+def version_metadata(product, init, reported=None):
+    """Registry attribution is not a per-message version measurement."""
+    entries = [x for x in VERSION_REGISTRY["entries"] if product in x["products"]
+               and init and time_value(x["effective_from"]) <= time_value(init)]
+    entry = max(entries,key=lambda x:x["effective_from"]) if entries else None
+    return {"model_version":reported or (entry["model_version"] if entry else None),
+            "model_version_status":"reported" if reported else "notice_attributed" if entry else "unknown" if init else "not_applicable",
+            "configuration_epoch":entry["configuration_epoch"] if entry else None,
+            "model_version_reference":entry["version_notice"] if entry else None,
+            "configuration_reference":entry.get("configuration_notice") if entry else None,
+            "registry_reviewed_on":VERSION_REGISTRY["reviewed_on"] if entry else None}
+
+def logical_key(dataset,station,product,element,statistic,percentile,init,start,end):
+    return digest([dataset,station,product,element,statistic,percentile,
+                   stamp(init) if init else None,stamp(start),stamp(end)])
+
 def normalize(dataset, row):
     """Yield a common long-format payload per reported variable/quantile."""
     if dataset not in DATASETS:
@@ -128,15 +145,13 @@ def normalize(dataset, row):
             "value":float(value), "init_time":init, "issued_at":row.get("issued_at"),
             "valid_start":start, "valid_end":end,
             "lead_hours":float(row["lead"]) if forecast else None,
-            "model_version":version,
-            "model_version_status":"reported" if version else ("unknown" if forecast else "not_applicable"),
+            **version_metadata(product,init,version),
             "qc_flags":qc_flags(row,element,value),
-            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd") if k in row},
+            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata") if k in row},
         }
         if forecast and (time_value(end)-time_value(init)).total_seconds()/3600 != payload["lead_hours"]:
             raise ValueError("Initialization/valid/lead mismatch")
-        identity = [dataset,row["station"],product,element,statistic,payload["percentile"],init,start,end]
-        payload["logical_key"] = digest(identity)
+        payload["logical_key"] = logical_key(dataset,row["station"],product,element,statistic,payload["percentile"],init,start,end)
         payload["content_id"] = digest(payload)
         yield payload
 

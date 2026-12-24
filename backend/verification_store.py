@@ -1,7 +1,9 @@
 """Full uncapped, versioned case datasets, separate from compact Pages JSON."""
 from __future__ import annotations
 
-from durable import ROOT, UNITS, stamp, time_value, digest, sha_file, write_json, write_rows, read_rows
+from durable import ROOT, UNITS, stamp, time_value, digest, sha_file, write_json, write_rows, read_rows, logical_key, version_metadata
+import subprocess
+from datetime import timedelta
 from pathlib import Path
 
 STORE = ROOT / "data" / "verification"
@@ -41,6 +43,18 @@ def write_cases(dataset, cases, now, inputs, expected_count, root=STORE):
             case[k] = stamp(case[k])
         case["source_reports"] = [stamp(t) for t in case["source_reports"]]
         case["forecasts"] = [{**f,"init_time":stamp(f["init_time"])} for f in case["forecasts"]]
+        for f in case["forecasts"]:
+            f.update(version_metadata(f["product"],f["init_time"]))
+            ds = {"deterministic":"forecasts","qmd":"qmd_forecasts","tmax":"tmax_forecasts"}[dataset]
+            statistic = "maximum_18h" if dataset=="tmax" else "instantaneous"
+            f["archive_logical_keys"] = [logical_key(ds,case["station"],f["product"],case["element"],statistic,p,
+                                          f["init_time"],case["valid_start"],case["valid_end"])
+                                         for p in ([int(x) for x in f["percentiles"]] if f["percentiles"] else [None])]
+        case["observation_archive_logical_keys"] = [
+            logical_key("metar_max6h",case["station"],"ASOS_METAR_MAX6H","max6h","maximum_6h_report",None,None,
+                        time_value(t)-timedelta(hours=6),t) if dataset=="tmax" else
+            logical_key("observations",case["station"],"ASOS",case["element"],"instantaneous",None,None,t,t)
+            for t in case["source_reports"]]
         case.update(schema_version=1,dataset=dataset,unit=UNITS[case["element"]],
                     method=METHODS[dataset],
                     observation_offset_seconds=(time_value(case["observed_at"])-time_value(case["valid_end"])).total_seconds(),
@@ -58,7 +72,11 @@ def write_cases(dataset, cases, now, inputs, expected_count, root=STORE):
     rows.sort(key=lambda x:(x["valid_end"],x["station"],x["element"],x["case_id"]))
     path = root / dataset / "latest.jsonl.gz"
     write_rows(path, rows)
-    manifest = {"schema_version":1,"dataset":dataset,"method":METHODS[dataset],
+    try:
+        code_revision = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
+    except (OSError,subprocess.CalledProcessError):
+        code_revision = None
+    manifest = {"schema_version":1,"dataset":dataset,"method":METHODS[dataset], "code_revision":code_revision,
                 "generated_at":stamp(now),"case_count":len(rows),
                 "unique_observed_windows":len({(x["station"],x["element"],x["valid_start"],x["valid_end"]) for x in rows}),
                 "sha256":sha_file(path),"inputs":{str(Path(p).name):sha_file(Path(p)) for p in inputs},

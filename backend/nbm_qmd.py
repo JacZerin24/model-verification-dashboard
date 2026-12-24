@@ -142,6 +142,13 @@ def decode_points(message, element, percentile, cycle, lead, stations, temporal_
             eccodes.codes_get_long(gid, "Ni") if eccodes.codes_is_defined(gid, "Ni") else -1,
             eccodes.codes_get_long(gid, "Nj") if eccodes.codes_is_defined(gid, "Nj") else -1,
         )
+        grib_metadata = {}
+        for key in ("centre","subCentre","generatingProcessIdentifier","productionStatusOfProcessedData","tablesVersion","localTablesVersion"):
+            try:
+                if eccodes.codes_is_defined(gid,key):
+                    grib_metadata[key] = str(eccodes.codes_get(gid,key))
+            except (ValueError,RuntimeError):
+                pass
         for station, meta in stations.items():
             cache_key = (grid_key, station)
             if cache_key not in _NEAREST_CACHE:
@@ -164,6 +171,7 @@ def decode_points(message, element, percentile, cycle, lead, stations, temporal_
                 "lead": lead, "value": round(fahrenheit, 2),
                 "gridDistanceKm": round(distance, 2),
                 "source": "NOAA NBM QMD CONUS",
+                "gribMetadata": grib_metadata,
             })
         return out
     finally:
