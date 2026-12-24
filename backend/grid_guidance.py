@@ -6,6 +6,9 @@ import math
 import re
 import statistics
 import urllib.request
+import urllib.error
+import threading
+import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -24,7 +27,30 @@ MAX_RANGE=32*1024*1024
 OUT=ROOT/"public"/"data"/"grid-guidance.json"
 GRID_FILE=ARCHIVE/"grid_forecasts.json"
 
+_NOMADS_LOCK=threading.Lock()
+_NOMADS_NEXT=0.0
+
 def request(url,start=None,end=None,head=False):
+    # NOMADS is a shared operational service. Pace requests across worker threads;
+    # respect transient redirects/throttling rather than repeatedly hammering it.
+    global _NOMADS_NEXT
+    if 'nomads.ncep.noaa.gov' not in url:
+        return _request(url,start,end,head)
+    with _NOMADS_LOCK:
+        for attempt in range(3):
+            time.sleep(max(0,_NOMADS_NEXT-time.monotonic()))
+            try:
+                return _request(url,start,end,head)
+            except urllib.error.HTTPError as exc:
+                if exc.code not in (302,429,500,502,503,504) or attempt==2:
+                    raise
+                retry=exc.headers.get('Retry-After','') if exc.headers else ''
+                delay=min(90,max(10*(2**attempt),int(retry) if retry.isdigit() else 0))
+                _NOMADS_NEXT=time.monotonic()+delay
+            finally:
+                _NOMADS_NEXT=max(_NOMADS_NEXT,time.monotonic()+1.5)
+
+def _request(url,start=None,end=None,head=False):
     headers={"User-Agent":"model-verification-dashboard/0.3 (+github.com/JacZerin24/model-verification-dashboard)"}
     if start is not None:
         if end<start or end-start+1>MAX_RANGE: raise ValueError("Unsafe byte range")
@@ -304,6 +330,8 @@ def run(models,leads,cycles,offline=False,historical_hours=0):
     groups=defaultdict(set)
     for r in old: groups[(r["model"],r["init"],r["lead"])].add(r["station"])
     existing={k for k,s in groups.items() if s==set(STATIONS)}
+    # NBM needs only the overlap with a non-synoptic product at that cycle.
+    # Avoid fetching unsupported extended files for RAP-only cycles.
     warnings=[]
     if not offline:
         with ThreadPoolExecutor(max_workers=4) as pool:

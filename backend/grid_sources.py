@@ -44,7 +44,8 @@ def eligible_cycles(now, model, count=2):
 def supported_leads(model,cycle):
     # IFS 06/18Z runs are shorter than the 00/12Z runs.
     return tuple(h for h in PRODUCTS[model].leads if not
-                 (model.startswith("IFS") and cycle.hour in (6,18) and h>144))
+                 ((model.startswith("IFS") and cycle.hour in (6,18) and h>144) or
+                  (model=="NBM_CORE" and cycle.hour%6!=0 and h>120)))
 
 def urls(model,cycle,lead):
     d,h=cycle.strftime("%Y%m%d"),cycle.strftime("%H")
