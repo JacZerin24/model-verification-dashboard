@@ -1,5 +1,5 @@
 NBM QMD point extraction status
-UTC: 2026-12-24T10:58:32Z
+UTC: 2026-12-24T20:57:26Z
 Check last 80 log lines for source inventory or decoder errors:
 Install:
 Collecting eccodes<3,>=2.38
@@ -22,17 +22,45 @@ Downloading eccodes-2.51.0-py3-none-any.whl (91 kB)
 Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
 Downloading eccodeslib-2.50.2.38-cp312-cp312-manylinux_2_28_x86_64.whl (9.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 102.0 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 86.0 MB/s  0:00:00
 Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl (36.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 121.5 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 138.0 MB/s  0:00:00
 Downloading findlibs-0.1.5-py3-none-any.whl (10 kB)
 Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 96.6 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 139.7 MB/s  0:00:00
 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
 Installing collected packages: eckitlib, pycparser, numpy, findlibs, eccodeslib, attrs, cffi, eccodes
 
 Successfully installed attrs-26.1.0 cffi-2.1.1 eccodes-2.51.0 eccodeslib-2.50.2.38 eckitlib-2.5.1.38 findlibs-0.1.5 numpy-2.5.5 pycparser-3.12
 Unit tests:
+test_case_manifest_and_no_silent_truncation (test_durable.DurableTests.test_case_manifest_and_no_silent_truncation) ... Verification dataset deterministic: 1 complete cases
+ok
+test_dedup_revision_revert_and_deadline (test_durable.DurableTests.test_dedup_revision_revert_and_deadline) ... Durable forecasts: 1 new revision records (legacy)
+Durable forecasts: 1 new revision records (live)
+Durable forecasts: 0 new revision records (live)
+Durable forecasts: 1 new revision records (live)
+Durable forecasts: 1 new revision records (live)
+ok
+test_distinct_temporal_support_and_qc (test_durable.DurableTests.test_distinct_temporal_support_and_qc) ... ok
+test_notice_version_and_configuration_epoch (test_durable.DurableTests.test_notice_version_and_configuration_epoch) ... ok
+test_old_partition_preserved_and_late_backfill_excluded (test_durable.DurableTests.test_old_partition_preserved_and_late_backfill_excluded) ... Durable audit passed: {"partitions":1,"receipt_known":{"forecasts":3},"records":{"forecasts":4}}
+Durable forecasts: 1 new revision records (backfill)
+Durable forecasts: 1 new revision records (live)
+ok
+test_partition_tampering_detected (test_durable.DurableTests.test_partition_tampering_detected) ... Durable forecasts: 1 new revision records (legacy)
+ok
+test_schema_and_legacy_unknown (test_durable.DurableTests.test_schema_and_legacy_unknown) ... Durable forecasts: 1 new revision records (legacy)
+ok
+test_cycle_eligibility (test_grid_guidance.GridTests.test_cycle_eligibility) ... ok
+test_ecmwf_members_require_all (test_grid_guidance.GridTests.test_ecmwf_members_require_all) ... ok
+test_native_normalization_no_mos_substitution (test_grid_guidance.GridTests.test_native_normalization_no_mos_substitution) ... ok
+test_nbm_std_dev_not_selected (test_grid_guidance.GridTests.test_nbm_std_dev_not_selected) ... ok
+test_noaa_inventory_last_record_and_exclusions (test_grid_guidance.GridTests.test_noaa_inventory_last_record_and_exclusions) ... ok
+test_non_synoptic_nbm_lead_plan (test_grid_guidance.GridTests.test_non_synoptic_nbm_lead_plan) ... ok
+test_pairwise_exact_vintage_and_observation_qc (test_grid_guidance.GridTests.test_pairwise_exact_vintage_and_observation_qc) ... ok
+test_period_gust_is_not_instantaneous (test_grid_guidance.GridTests.test_period_gust_is_not_instantaneous) ... ok
+test_rap_multifield_offsets (test_grid_guidance.GridTests.test_rap_multifield_offsets) ... ok
+test_source_distinction (test_grid_guidance.GridTests.test_source_distinction) ... ok
 test_max_fields_exact_statistical_window (test_nbm_tmax.TmaxQmdTests.test_max_fields_exact_statistical_window) ... ok
 test_period_obs_requires_all_six_hour_reports (test_nbm_tmax.TmaxQmdTests.test_period_obs_requires_all_six_hour_reports) ... ok
 test_unique_observed_windows_not_double_counted_across_cycles (test_nbm_tmax.TmaxQmdTests.test_unique_observed_windows_not_double_counted_across_cycles) ... ok
@@ -41,9 +69,13 @@ test_common_case_requires_all_models (test_pipeline.PipelineTests.test_common_ca
 test_common_case_scores_identical_samples_and_wins (test_pipeline.PipelineTests.test_common_case_scores_identical_samples_and_wins) ... ok
 test_common_case_selects_nearest_lead_center (test_pipeline.PipelineTests.test_common_case_selects_nearest_lead_center) ... ok
 test_keep_original_forecast_runs (test_pipeline.PipelineTests.test_keep_original_forecast_runs) ... ok
+test_match_tie_prefers_earlier_and_exact_window (test_pipeline.PipelineTests.test_match_tie_prefers_earlier_and_exact_window) ... ok
+test_matching_scans_whole_window_and_rejects_bad_values (test_pipeline.PipelineTests.test_matching_scans_whole_window_and_rejects_bad_values) ... ok
 test_mos_original_run_and_lead (test_pipeline.PipelineTests.test_mos_original_run_and_lead) ... ok
 test_numeric_missing (test_pipeline.PipelineTests.test_numeric_missing) ... ok
-test_short_range_compares_three_available_products (test_pipeline.PipelineTests.test_short_range_compares_three_available_products) ... ok
+test_retired_nam_not_active (test_pipeline.PipelineTests.test_retired_nam_not_active) ... ok
+test_short_range_compares_two_active_products (test_pipeline.PipelineTests.test_short_range_compares_two_active_products) ... ok
+test_source_health_missing_stale_and_degraded (test_pipeline.PipelineTests.test_source_health_missing_stale_and_degraded) ... ok
 test_time_tolerance (test_pipeline.PipelineTests.test_time_tolerance) ... ok
 test_verification_and_bias_sign (test_pipeline.PipelineTests.test_verification_and_bias_sign) ... ok
 test_wind_gust_compares_nbm_products_only (test_pipeline.PipelineTests.test_wind_gust_compares_nbm_products_only) ... ok
@@ -59,39 +91,54 @@ test_quantile_pinball_loss (test_qmd.QMDTests.test_quantile_pinball_loss) ... ok
 test_url_construction (test_qmd.QMDTests.test_url_construction) ... ok
 test_verify_complete_quantiles_only (test_qmd.QMDTests.test_verify_complete_quantiles_only) ... ok
 test_wis_nonnegative (test_qmd.QMDTests.test_wis_nonnegative) ... ok
+test_latest_expected_cycle_completeness (test_qmd.QuantileHealthTests.test_latest_expected_cycle_completeness) ... ok
 test_exact_three_six_hour_groups_for_eighteen_hour_max (test_tmax_observations.TmaxObservationTests.test_exact_three_six_hour_groups_for_eighteen_hour_max) ... ok
 test_parse_csv (test_tmax_observations.TmaxObservationTests.test_parse_csv) ... ok
 test_reject_wrong_boundary_and_missing_report (test_tmax_observations.TmaxObservationTests.test_reject_wrong_boundary_and_missing_report) ... ok
 test_six_hour_remarks_and_signed_tenths (test_tmax_observations.TmaxObservationTests.test_six_hour_remarks_and_signed_tenths) ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 0.003s
+Ran 52 tests in 0.020s
 
 OK
 Extractor:
-QMD 2026-12-24T00:00:00+00:00 f012: fetching source inventory
+QMD 2026-12-24T06:00:00+00:00 f012: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-24T00:00:00+00:00 f024: fetching source inventory
+QMD 2026-12-24T06:00:00+00:00 f024: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-24T00:00:00+00:00 f036: fetching source inventory
+QMD 2026-12-24T06:00:00+00:00 f036: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-24T00:00:00+00:00 f048: fetching source inventory
+QMD 2026-12-24T06:00:00+00:00 f048: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-23T18:00:00+00:00 f012: fetching source inventory
-Saved 70 percentile station values
-QMD 2026-12-23T18:00:00+00:00 f024: fetching source inventory
-Saved 70 percentile station values
-QMD 2026-12-23T18:00:00+00:00 f036: fetching source inventory
-Saved 70 percentile station values
-QMD 2026-12-23T18:00:00+00:00 f048: fetching source inventory
-Saved 70 percentile station values
-QMD status: 40320 quantile values; 6572 verifying cases; 0 warnings
+Verification dataset qmd: 6628 complete cases
+QMD status: 40040 quantile values; 6628 verifying cases; 0 warnings
 18-hour Tmax:
-METAR 6-hour maxima KBTR: 49
-METAR 6-hour maxima KMSY: 61
-METAR 6-hour maxima KHDC: 46
-METAR 6-hour maxima KNEW: 63
-METAR 6-hour maxima KASD: 52
-METAR 6-hour maxima KMCB: 48
-METAR 6-hour maxima KGPT: 70
-18h Tmax: 3780 percentile values, 597 complete verifying cases; 0 warnings
+Tmax 2026-12-24T06:00:00Z f024: retrieving
+Durable tmax_forecasts: 35 new revision records (live)
+Decoded 35 Tmax percentile points
+Tmax 2026-12-24T06:00:00Z f048: retrieving
+Durable tmax_forecasts: 35 new revision records (live)
+Decoded 35 Tmax percentile points
+Tmax 2026-12-24T06:00:00Z f072: retrieving
+Durable tmax_forecasts: 35 new revision records (live)
+Decoded 35 Tmax percentile points
+Durable metar_max6h: 51 new revision records (live)
+METAR 6-hour maxima KBTR: 51
+Durable metar_max6h: 63 new revision records (live)
+METAR 6-hour maxima KMSY: 63
+Durable metar_max6h: 48 new revision records (live)
+METAR 6-hour maxima KHDC: 48
+Durable metar_max6h: 65 new revision records (live)
+METAR 6-hour maxima KNEW: 65
+Durable metar_max6h: 54 new revision records (live)
+METAR 6-hour maxima KASD: 54
+Durable metar_max6h: 50 new revision records (live)
+METAR 6-hour maxima KMCB: 50
+Durable metar_max6h: 72 new revision records (live)
+METAR 6-hour maxima KGPT: 72
+Verification dataset tmax: 597 complete cases
+18h Tmax: 3885 percentile values, 597 complete verifying cases; 0 warnings
