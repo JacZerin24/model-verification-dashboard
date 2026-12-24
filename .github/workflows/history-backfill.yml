@@ -1,10 +1,6 @@
 name: Backfill 30 days of archived station verification
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/history-backfill.yml'
   workflow_dispatch:
 
 permissions:
@@ -35,7 +31,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/archive/ public/data/dashboard.json
+          git add data/archive/forecasts.json data/archive/observations.json public/data/dashboard.json
           if ! git diff --cached --quiet; then
             git commit -m 'data: backfill 30 days of archived station verification'
             git pull --rebase origin main
