@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: native-validation-${{ github.ref }}
   cancel-in-progress: true
@@ -26,6 +27,16 @@ jobs:
         run: python -m pip install 'eccodes>=2.42,<3'
       - name: Unit tests
         run: python -m unittest discover -s backend -p 'test_*.py' -v
+      - name: Download full prior validation artifact for recovery test
+        if: ${{ hashFiles('data/archive/grid_forecasts.json') == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: native-source-probe
+          run-id: 51641957509
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/grid-recovery
+      - name: Exercise artifact recovery before source validation
+        run: python backend/recover_grid.py /tmp/grid-recovery
       - name: Retrieve and validate all 14 actual native data feeds at 24h
         run: |
           set -o pipefail

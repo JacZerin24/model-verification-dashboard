@@ -9,6 +9,7 @@ import urllib.request
 import urllib.error
 import threading
 import time
+import tempfile
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -45,7 +46,8 @@ def request(url,start=None,end=None,head=False):
                 if exc.code not in (302,429,500,502,503,504) or attempt==2:
                     raise
                 retry=exc.headers.get('Retry-After','') if exc.headers else ''
-                delay=min(90,max(10*(2**attempt),int(retry) if retry.isdigit() else 0))
+                delay=max(60*(2**attempt),int(retry) if retry.isdigit() else 0)
+                if delay>180: raise
                 _NOMADS_NEXT=time.monotonic()+delay
             finally:
                 _NOMADS_NEXT=max(_NOMADS_NEXT,time.monotonic()+1.5)
@@ -71,12 +73,17 @@ def noaa_inventory(text,total,kind,lead):
     # Inventory may end with our desired field, so use Content-Length for last offset.
     entries=[]
     for line in text.splitlines():
-        m=re.match(r"^\d+:(\d+):(.+)$",line.strip())
-        if m: entries.append((int(m[1]),m[2]))
-    if not entries or any(b<=a for (a,_),(b,_) in zip(entries,entries[1:])) or entries[-1][0]>=total:
+        m=re.match(r"^\d+(?:\.(\d+))?:(\d+):(.+)$",line.strip())
+        if m: entries.append((int(m[2]),m[3],int(m[1] or 1)))
+    if not entries or any(b<a for (a,_,_),(b,_,_) in zip(entries,entries[1:])) or entries[-1][0]>=total:
         raise ValueError("Invalid inventory offsets")
+    offsets=sorted({a for a,_,_ in entries})
+    ends=dict(zip(offsets,offsets[1:]+[total]))
+    if len({(a,n) for a,_,n in entries})!=len(entries):
+        raise ValueError("Duplicate inventory submessage")
     selected={}
-    for (start,desc),end in zip(entries,[a for a,_ in entries[1:]]+[total]):
+    for start,desc,submessage in entries:
+        end=ends[start]
         parts=desc.split(":")
         if len(parts)<4: continue
         # d=...:TMP:2 m above ground:24 hour fcst[:ens mean]
@@ -94,7 +101,7 @@ def noaa_inventory(text,total,kind,lead):
         # Products must not silently substitute a member or percentile.
         if re.search(r"\b(?:ens|ensemble)\s*(?:member|spread)|ens=|\b(?:p|c)\d{2}\b",tail): continue
         if field in selected: raise ValueError("Ambiguous native field "+field)
-        selected[field]=(start,end-1,desc)
+        selected[field]=(start,end-1,{"description":desc,"submessage":submessage})
     return selected
 
 def ecmwf_inventory(text,kind,lead,members=0):
@@ -123,14 +130,47 @@ def ecmwf_inventory(text,kind,lead,members=0):
         selected={key:value for key,value in selected.items() if key[0] in complete}
     return selected
 
-def decode(message,field,cycle,lead,kind,member=None):
+_GRIB_MULTI_LOCK=threading.Lock()
+
+def extract_submessage(message,number):
+    """Extract an indexed GRIB2 submessage without assuming all messages are single-field."""
+    if number==1:
+        return message
+    import eccodes as ec
+    with _GRIB_MULTI_LOCK, tempfile.TemporaryFile() as fp:
+        fp.write(message);fp.seek(0)
+        ec.codes_grib_multi_support_on()
+        try:
+            for index in range(1,number+1):
+                gid=ec.codes_grib_new_from_file(fp)
+                if gid is None:
+                    raise ValueError("Missing indexed GRIB submessage")
+                try:
+                    if index==number: return ec.codes_get_message(gid)
+                finally:
+                    ec.codes_release(gid)
+        finally:
+            if hasattr(ec,"codes_grib_multi_support_reset_file"):
+                ec.codes_grib_multi_support_reset_file(fp)
+            ec.codes_grib_multi_support_off()
+
+def decode(message,field,cycle,lead,kind,member=None,submessage=1):
     import eccodes as ec
     if not message.startswith(b"GRIB") or not message.endswith(b"7777"):
         raise ValueError("Invalid GRIB framing")
-    gid=ec.codes_new_from_message(message)
+    message=extract_submessage(message,submessage)
+    with _GRIB_MULTI_LOCK:
+        gid=ec.codes_new_from_message(message)
     try:
         def g(k): return ec.codes_get(gid,k)
-        if str(g("shortName")).lower() not in SHORT_NAMES["gst" if field=="gstmax" else field]: raise ValueError("Wrong GRIB parameter")
+        # WMO discipline/category/number identifies gust independent of short-name aliases.
+        if field in ("gst","gstmax"):
+            if tuple(int(g(k)) for k in ("discipline","parameterCategory","parameterNumber"))!=(0,2,22):
+                raise ValueError("Wrong WMO gust parameter")
+            if str(g("typeOfLevel")) not in ("surface","heightAboveGround") or (str(g("typeOfLevel"))=="heightAboveGround" and int(g("level"))!=10):
+                raise ValueError("Wrong gust level")
+        elif str(g("shortName")).lower() not in SHORT_NAMES[field]:
+            raise ValueError("Wrong GRIB parameter: "+str(g("shortName")))
         if int(g("dataDate"))!=int(cycle.strftime("%Y%m%d")) or int(g("dataTime"))!=cycle.hour*100:
             raise ValueError("Wrong GRIB initialization")
         if int(g("validityDate"))!=int((cycle+timedelta(hours=lead)).strftime("%Y%m%d")) or int(g("validityTime"))!=(cycle+timedelta(hours=lead)).hour*100:
@@ -176,7 +216,7 @@ def sample_file(model,cycle,lead,url):
     for key,(start,end,desc) in inv.items():
         field=key[0] if isinstance(key,tuple) else key
         try:
-            v,meta=decode(request(url,start,end),field,cycle,lead,cfg.kind,key[1] if isinstance(key,tuple) else None)
+            v,meta=decode(request(url,start,end),field,cycle,lead,cfg.kind,key[1] if isinstance(key,tuple) else None,desc.get("submessage",1))
             fields[key]=v;details[str(key)]={"offset":start,"length":end-start+1,"grib":meta,"inventory":desc}
         except Exception as exc:
             if field=="tmp": raise
@@ -330,6 +370,10 @@ def run(models,leads,cycles,offline=False,historical_hours=0):
     groups=defaultdict(set)
     for r in old: groups[(r["model"],r["init"],r["lead"])].add(r["station"])
     existing={k for k,s in groups.items() if s==set(STATIONS)}
+    # Retry recovered incomplete wind/gust fields rather than declaring them complete.
+    for r in old:
+        if (r["model"]=="NBM_CORE" and "gst" not in r and "gstmax" not in r) or (r["model"]=="RAP" and "wsp" not in r):
+            existing.discard((r["model"],r["init"],r["lead"]))
     # NBM needs only the overlap with a non-synoptic product at that cycle.
     # Avoid fetching unsupported extended files for RAP-only cycles.
     warnings=[]
