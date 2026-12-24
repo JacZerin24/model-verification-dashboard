@@ -15,7 +15,7 @@ from grid_sources import PRODUCTS, eligible_cycles, urls
 from pipeline import STATIONS, ARCHIVE, ROOT, utcnow, iso, dt, read_archive, closest_observation, write_json
 from durable import preserve, seed_existing, qc_flags, audit
 from verification_store import STORE
-from durable import write_rows, sha_file, digest
+from durable import write_rows, sha_file, digest, logical_key
 
 FIELDS={"TMP":"tmp","DPT":"dpt","UGRD":"u","VGRD":"v","WIND":"wsp","GUST":"gst"}
 EC_FIELDS={"2t":"tmp","2d":"dpt","10u":"u","10v":"v","10si":"wsp","10fg":"gst"}
@@ -109,7 +109,7 @@ def decode(message,field,cycle,lead,kind,member=None):
             raise ValueError("Wrong vertical level")
         if kind=="members" and int(g("perturbationNumber"))!=member: raise ValueError("Wrong ensemble member")
         if kind=="mean":
-            if ec.codes_is_defined(gid,"derivedForecast") and int(g("derivedForecast")) not in (0,1):
+            if not ec.codes_is_defined(gid,"derivedForecast") or int(g("derivedForecast")) not in (0,1):
                 raise ValueError("Not an ensemble mean")
         units=str(g("units"))
         if field in ("tmp","dpt") and units not in ("K","kelvin"): raise ValueError("Wrong temperature unit "+units)
@@ -128,7 +128,7 @@ def decode(message,field,cycle,lead,kind,member=None):
         ec.codes_release(gid)
 
 def sample_file(model,cycle,lead,url):
-    cfg=PRODUCTS[model];ecmwf="data.ecmwf.int" in url
+    cfg=PRODUCTS[model];ecmwf="data.ecmwf.int" in url or "ecmwf-forecasts.s3" in url
     if ecmwf:
         inv=ecmwf_inventory(request(url.removesuffix(".grib2")+".index").decode(),cfg.kind,lead,cfg.members)
     else:
@@ -209,6 +209,8 @@ def pair_cases(rows,obs,now):
             cases.append({"station":r["station"],"model":r["model"],"element":element,"init":r["init"],"valid":r["valid"],"lead":r["lead"],
                           "observed_at":o["valid"],"observed":o[element],"forecast":r[element],"nbm_core":b[element],
                           "forecast_received_at":r.get("received_at"),"nbm_received_at":b.get("received_at"),
+                          "forecast_key":logical_key("grid_forecasts",r["station"],r["model"],element,"ensemble_mean" if PRODUCTS[r["model"]].kind!="deterministic" else "instantaneous",None,r["init"],r["valid"],r["valid"]),
+                          "nbm_key":logical_key("grid_forecasts",b["station"],b["model"],element,"instantaneous",None,b["init"],b["valid"],b["valid"]),
                           "availability_policy":"retrospective_exact_cycle_not_as_of_certified"})
     return cases
 
@@ -241,7 +243,7 @@ def publish(rows,warnings,now):
         current=[r for r in subset if r["init"]==latest]
         coverage=sorted({r["lead"] for r in current})
         feeds.append({"id":model,"label":cfg.label,"family":cfg.family,"kind":cfg.kind,"source":cfg.source,"latestCycle":latest,
-                      "expectedCycle":expected,"status":"missing" if not latest else "stale" if latest<expected else "collecting",
+                      "expectedCycle":expected,"status":"missing" if not latest else "stale" if latest<expected else "available" if current else "missing",
                       "stationCount":len({r["station"] for r in current}),"leads":coverage,"records":len(subset),
                       "elements":sorted({e for r in current for e in ("tmp","dpt","wsp","gst") if e in r}),
                       "warnings":[w for w in warnings if w.startswith(model+" ")]})
@@ -253,6 +255,8 @@ def publish(rows,warnings,now):
     write_json(OUT,{"generatedAt":iso(now),"dataStatus":"collecting" if rows else "unavailable","feeds":feeds,"latestForecasts":latest_rows,
                     "scores":scores(cases,now),"quality":{"archiveRows":len(rows),"pairedCases":len(cases),"warnings":warnings,
                     "comparisonMethod":"Pairwise against NBM Core on exact initialization, valid time and lead. Cohorts vary by model; do not rank across pairs."}})
+    if len({(c["model"],c["station"],c["init"],c["lead"],c["element"]) for c in cases})!=len(cases):
+        raise ValueError("Duplicate native verification cases")
     print(f"GRID publication: {sum(f['records']>0 for f in feeds)}/{len(feeds)} feeds with data; {len(rows)} station forecasts; {len(cases)} NBM common pairs",flush=True)
 
 def run(models,leads,cycles,offline=False):
@@ -286,5 +290,10 @@ if __name__=="__main__":
     p.add_argument("--leads",nargs="+",type=int,default=[12,24])
     p.add_argument("--cycles",type=int,choices=(1,2,3,4),default=1)
     p.add_argument("--offline",action="store_true")
+    p.add_argument("--require",nargs="*",choices=PRODUCTS,default=[])
     args=p.parse_args()
     run(args.models,args.leads,args.cycles,args.offline)
+    if args.require:
+        data=json.loads(OUT.read_text())
+        absent=[f["id"] for f in data["feeds"] if f["id"] in args.require and (not f["records"] or f["status"]=="stale")]
+        if absent: raise SystemExit("Required sources unavailable/stale: "+", ".join(absent))

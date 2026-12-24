@@ -13,7 +13,7 @@ class Product:
     members: int = 0
 
 SHORT=(6,12,18,24)
-LONG=(12,24,36,48,72,96,120)
+LONG=(6,12,18,24,36,48,72,96,120)
 PRODUCTS={
     "NBM_CORE":Product("NBM Core","NOAA blend",LONG,4,"NOAA NBM"),
     "HRRR":Product("HRRR","Regional",SHORT+(36,48),4,"NOAA HRRR"),
@@ -65,4 +65,4 @@ def urls(model,cycle,lead):
     modelpath="ifs" if model.startswith("IFS") else ("aifs-ens" if model=="AIFS_ENS50" else "aifs-single")
     stream="enfo" if PRODUCTS[model].kind=="members" else "oper"
     types=["ef","pf"] if model=="IFS_ENS50" else ["pf","ef"] if model=="AIFS_ENS50" else ["fc"]
-    return [f"https://data.ecmwf.int/forecasts/{d}/{h}z/{modelpath}/0p25/{stream}/{d}{h}0000-{lead}h-{stream}-{typ}.grib2" for typ in types]
+    return [f"{root}/{d}/{h}z/{modelpath}/0p25/{stream}/{d}{h}0000-{lead}h-{stream}-{typ}.grib2" for typ in types for root in ("https://data.ecmwf.int/forecasts","https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com")]
