@@ -16,7 +16,7 @@ DURABLE = ROOT / "data" / "durable"
 SCHEMA_VERSION = 1
 VERSION_REGISTRY = json.loads(Path(__file__).with_name("model_versions.json").read_text())
 DATASETS = ("forecasts", "observations", "qmd_forecasts", "tmax_forecasts",
-            "metar_max6h", "retired_nam_mos")
+            "metar_max6h", "retired_nam_mos", "grid_forecasts")
 UNITS = {"tmp": "degF", "dpt": "degF", "wsp": "kt", "gst": "kt",
          "tmax18": "degF", "max6h": "degF"}
 BOUNDS = {"tmp": (-80,145), "dpt": (-100,115), "wsp": (0,160),
@@ -100,7 +100,7 @@ def normalize(dataset, row):
     """Yield a common long-format payload per reported variable/quantile."""
     if dataset not in DATASETS:
         raise ValueError("Unknown dataset: "+dataset)
-    forecast = dataset in ("forecasts","retired_nam_mos","qmd_forecasts","tmax_forecasts")
+    forecast = dataset in ("forecasts","retired_nam_mos","qmd_forecasts","tmax_forecasts","grid_forecasts")
     quantile = dataset in ("qmd_forecasts","tmax_forecasts")
     end = stamp(row["valid"])
     init = stamp(row["init"]) if forecast else None
@@ -126,6 +126,10 @@ def normalize(dataset, row):
         cycle = time_value(init)
         date, hour = cycle.strftime("%Y%m%d"), cycle.strftime("%H")
         source_ref = f"https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{date}/{hour}/qmd/blend.t{hour}z.qmd.f{int(row['lead']):03d}.co.grib2"
+    elif dataset == "grid_forecasts":
+        source = row["source"]
+        source_ref = row["source_reference"]
+        statistic = "ensemble_mean" if row["guidance_kind"] in ("mean","members") else "instantaneous"
     elif forecast:
         source_ref = "https://mesonet.agron.iastate.edu/api/1/mos.json"
     else:
@@ -147,7 +151,7 @@ def normalize(dataset, row):
             "lead_hours":float(row["lead"]) if forecast else None,
             **version_metadata(product,init,version),
             "qc_flags":qc_flags(row,element,value),
-            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata") if k in row},
+            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata","fieldMetadata","guidance_kind","ensemble_members","ensemble_member_values","ensemble_spread") if k in row},
         }
         if forecast and (time_value(end)-time_value(init)).total_seconds()/3600 != payload["lead_hours"]:
             raise ValueError("Initialization/valid/lead mismatch")
