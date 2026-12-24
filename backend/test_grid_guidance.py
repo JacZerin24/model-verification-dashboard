@@ -1,8 +1,8 @@
 import json
 import unittest
 from datetime import datetime,timezone
-from grid_sources import PRODUCTS,urls,eligible_cycles,supported_leads
-from grid_guidance import noaa_inventory,ecmwf_inventory,pair_cases,scores
+from grid_sources import PRODUCTS,urls,eligible_cycles,supported_leads,is_ecmwf_url
+from grid_guidance import noaa_inventory,ecmwf_inventory,pair_cases,scores,prefer_forecast
 from durable import normalize
 
 class GridTests(unittest.TestCase):
@@ -20,6 +20,20 @@ class GridTests(unittest.TestCase):
         self.assertIn('/model/atmos/grib2/',urls('AIGFS',self.cycle,24)[0])
         self.assertIn('/ensstat/products/atmos/grib2/',urls('AIGEFS_MEAN',self.cycle,24)[0])
         self.assertIn('/ensstat/products/atmos/grib2/',urls('HGEFS_MEAN',self.cycle,24)[0])
+    def test_ecmwf_replica_identity(self):
+        paths=urls("IFS",self.cycle,24)
+        self.assertTrue(all(is_ecmwf_url(p) for p in paths))
+        self.assertTrue(any("cloudfront.net" in p for p in paths))
+        self.assertEqual(len({p.split("/20261224/")[1] for p in paths}),1)
+        self.assertFalse(is_ecmwf_url(urls("HRRR",self.cycle,24)[0]))
+    def test_incomplete_repeat_preserves_prior_fields(self):
+        old={"tmp":70,"dpt":62,"wsp":10,"received_at":"earlier"}
+        new={"tmp":71,"received_at":"later"}
+        self.assertIs(prefer_forecast(old,new),old)
+        self.assertIs(prefer_forecast(new,old),old)
+        self.assertIs(prefer_forecast(None,new),new)
+        complete=dict(old,tmp=72,received_at="later")
+        self.assertIs(prefer_forecast(old,complete),complete)
     def test_cycle_eligibility(self):
         for model in PRODUCTS:
             self.assertLess(eligible_cycles(self.now,model)[0],self.now)
