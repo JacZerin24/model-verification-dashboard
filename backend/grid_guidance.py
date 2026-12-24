@@ -61,10 +61,10 @@ def noaa_inventory(text,total,kind,lead):
         if field in ("u","v","wsp") and level!="10 m above ground": continue
         if field=="gst" and level not in ("surface","10 m above ground"): continue
         tail=":".join(parts[3:]).lower()
-        if re.search(r"\b(?:acc|ave|max|min|prob|spread|sprd|percentile)\b|% level",tail): continue
+        if re.search(r"\b(?:acc|ave|max|min|prob|spread|sprd|percentile|std\s+dev|standard\s+deviation|variance)\b|% level|probability",tail): continue
         if kind=="mean" and field in ("u","v"): continue  # magnitude of mean vector != ensemble-mean speed
         # Products must not silently substitute a member or percentile.
-        if re.search(r"\b(?:ens|ensemble)\s*(?:member|spread)|\b(?:p|c)\d{2}\b",tail): continue
+        if re.search(r"\b(?:ens|ensemble)\s*(?:member|spread)|ens=|\b(?:p|c)\d{2}\b",tail): continue
         if field in selected: raise ValueError("Ambiguous native field "+field)
         selected[field]=(start,end-1,desc)
     return selected
@@ -78,18 +78,21 @@ def ecmwf_inventory(text,kind,lead,members=0):
         if not field or row.get("levtype")!="sfc" or int(row.get("step",-1))!=lead: continue
         if kind=="members":
             # 50 perturbed members, not an unverified mixture with control.
-            if field!="tmp" or row.get("type")!="pf": continue
+            if field not in ("tmp","dpt","u","v") or row.get("type")!="pf": continue
             number=int(row.get("number",-1))
             if not 1<=number<=members: continue
-            key=("tmp",number)
+            key=(field,number)
         else:
             if row.get("type") not in ("fc","cf"): continue
             key=field
         start=int(row["_offset"]); end=start+int(row["_length"])-1
         if key in selected: raise ValueError("Ambiguous ECMWF field")
         selected[key]=(start,end,row)
-    if kind=="members" and set(selected)!={("tmp",i) for i in range(1,members+1)}:
-        raise ValueError(f"Expected {members} perturbed temperature members; found {len(selected)}")
+    if kind=="members":
+        complete={field for field in ("tmp","dpt","u","v") if all((field,i) in selected for i in range(1,members+1))}
+        if "tmp" not in complete: raise ValueError(f"Expected {members} perturbed temperature members")
+        if not {"u","v"}<=complete: complete-= {"u","v"}
+        selected={key:value for key,value in selected.items() if key[0] in complete}
     return selected
 
 def decode(message,field,cycle,lead,kind,member=None):
@@ -142,16 +145,28 @@ def sample_file(model,cycle,lead,url):
             v,meta=decode(request(url,start,end),field,cycle,lead,cfg.kind,key[1] if isinstance(key,tuple) else None)
             fields[key]=v;details[str(key)]={"offset":start,"length":end-start+1,"grib":meta,"inventory":desc}
         except Exception as exc:
-            if field=="tmp" or cfg.kind=="members": raise
+            if field=="tmp": raise
             errors.append(f"{field}: {type(exc).__name__}: {str(exc)[:150]}")
     rows=[]
     for station in STATIONS:
         row={"model":model,"station":station,"init":iso(cycle),"valid":iso(cycle+timedelta(hours=lead)),"lead":lead,
              "source":cfg.source,"source_reference":url,"guidance_kind":cfg.kind}
         if cfg.kind=="members":
-            member_values=[(fields[("tmp",i)][station][0]-273.15)*1.8+32 for i in range(1,cfg.members+1)]
-            row.update(tmp=round(statistics.mean(member_values),3),ensemble_members=cfg.members,
-                       ensemble_member_values=[round(v,3) for v in member_values],ensemble_spread=round(statistics.pstdev(member_values),3))
+            member_fields={}
+            for e in ("tmp","dpt"):
+                if all((e,i) in fields for i in range(1,cfg.members+1)):
+                    member_fields[e]=[(fields[(e,i)][station][0]-273.15)*1.8+32 for i in range(1,cfg.members+1)]
+            if all((e,i) in fields for e in ("u","v") for i in range(1,cfg.members+1)):
+                member_fields["wsp"]=[math.hypot(fields[("u",i)][station][0],fields[("v",i)][station][0])*1.94384449 for i in range(1,cfg.members+1)]
+            row["ensemble_members"]=cfg.members
+            row["ensemble_member_fields"]={}
+            row["ensemble_spread_fields"]={}
+            for e,values in member_fields.items():
+                row[e]=round(statistics.mean(values),3)
+                row["ensemble_member_fields"][e]=[round(v,3) for v in values]
+                row["ensemble_spread_fields"][e]=round(statistics.pstdev(values),3)
+            row["ensemble_member_values"]=row["ensemble_member_fields"]["tmp"]
+            row["ensemble_spread"]=row["ensemble_spread_fields"]["tmp"]
         else:
             for field in ("tmp","dpt","wsp","gst"):
                 if field in fields:
@@ -161,7 +176,10 @@ def sample_file(model,cycle,lead,url):
                 row["wsp"]=round(math.hypot(fields["u"][station][0],fields["v"][station][0])*1.94384449,3)
         if qc_flags(row,"tmp",row["tmp"]): raise ValueError("Temperature failed physical range check")
         for e in ("dpt","wsp","gst"):
-            if e in row and qc_flags(row,e,row[e]): del row[e]
+            if e in row and qc_flags(row,e,row[e]):
+                del row[e]
+                row.get("ensemble_member_fields",{}).pop(e,None)
+                row.get("ensemble_spread_fields",{}).pop(e,None)
         row["gridDistanceKm"]=max(v[station][1] for v in fields.values())
         # Compact provenance: message offsets and exact product identity; per-message metadata retained.
         row["fieldMetadata"]=details
@@ -170,7 +188,11 @@ def sample_file(model,cycle,lead,url):
 
 def collect_one(model,now,leads,existing,cycles):
     warnings=[];out=[]
-    for cycle in eligible_cycles(now,model,cycles):
+    planned=eligible_cycles(now,model,cycles)
+    if model=="NBM_CORE":
+        # Sample baseline at every RAP extended cycle as well as synoptic cycles.
+        planned=sorted(set(planned+eligible_cycles(now,"RAP",cycles)),reverse=True)
+    for cycle in planned:
         for lead in leads:
             if lead not in PRODUCTS[model].leads: continue
             key=(model,iso(cycle),lead)
@@ -251,7 +273,7 @@ def publish(rows,warnings,now):
     for feed in feeds:
         for r in rows:
             if r["model"]==feed["id"] and r["init"]==feed["latestCycle"]:
-                latest_rows.append({k:v for k,v in r.items() if k not in ("fieldMetadata","ensemble_member_values")})
+                latest_rows.append({k:v for k,v in r.items() if k not in ("fieldMetadata","ensemble_member_values","ensemble_member_fields")})
     write_json(OUT,{"generatedAt":iso(now),"dataStatus":"collecting" if rows else "unavailable","feeds":feeds,"latestForecasts":latest_rows,
                     "scores":scores(cases,now),"quality":{"archiveRows":len(rows),"pairedCases":len(cases),"warnings":warnings,
                     "comparisonMethod":"Pairwise against NBM Core on exact initialization, valid time and lead. Cohorts vary by model; do not rank across pairs."}})
@@ -275,7 +297,7 @@ def run(models,leads,cycles,offline=False):
                 batches=defaultdict(list)
                 for row in rows: batches[row["received_at"]].append(row)
                 for received,batch in batches.items():
-                    preserve("grid_forecasts",batch,received,"live")
+                    preserve("grid_forecasts",batch,received,"backfill" if dt(batch[0]["valid"])<=dt(received) else "live")
                     for row in batch: data[(row["model"],row["station"],row["init"],row["lead"])]=row
     archive=sorted((r for r in data.values() if dt(r["valid"])>=now-timedelta(days=35)),key=lambda r:(r["model"],r["init"],r["lead"],r["station"]))
     write_json(GRID_FILE,archive)
@@ -288,7 +310,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--models",nargs="+",choices=PRODUCTS,default=list(PRODUCTS))
     p.add_argument("--leads",nargs="+",type=int,default=[12,24])
-    p.add_argument("--cycles",type=int,choices=(1,2,3,4),default=1)
+    p.add_argument("--cycles",type=int,choices=(1,2,3,4,5,6,7,8),default=1)
     p.add_argument("--offline",action="store_true")
     p.add_argument("--require",nargs="*",choices=PRODUCTS,default=[])
     args=p.parse_args()

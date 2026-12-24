@@ -151,7 +151,7 @@ def normalize(dataset, row):
             "lead_hours":float(row["lead"]) if forecast else None,
             **version_metadata(product,init,version),
             "qc_flags":qc_flags(row,element,value),
-            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata","fieldMetadata","guidance_kind","ensemble_members","ensemble_member_values","ensemble_spread") if k in row},
+            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata","fieldMetadata","guidance_kind","ensemble_members","ensemble_member_values","ensemble_spread","ensemble_member_fields","ensemble_spread_fields") if k in row},
         }
         if forecast and (time_value(end)-time_value(init)).total_seconds()/3600 != payload["lead_hours"]:
             raise ValueError("Initialization/valid/lead mismatch")

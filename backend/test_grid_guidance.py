@@ -16,10 +16,14 @@ class GridTests(unittest.TestCase):
         self.assertIn("aifs-single",urls("AIFS",self.cycle,24)[0])
         self.assertIn("aifs-ens",urls("AIFS_ENS50",self.cycle,24)[0])
         self.assertNotEqual(urls("GFS_RAW",self.cycle,24),urls("GEFS_MEAN",self.cycle,24))
-        self.assertEqual(len(PRODUCTS),13)
+        self.assertEqual(len(PRODUCTS),14)
+        self.assertIn('/model/atmos/grib2/',urls('AIGFS',self.cycle,24)[0])
+        self.assertIn('/ensstat/products/atmos/grib2/',urls('AIGEFS_MEAN',self.cycle,24)[0])
+        self.assertIn('/ensstat/products/atmos/grib2/',urls('HGEFS_MEAN',self.cycle,24)[0])
     def test_cycle_eligibility(self):
         for model in PRODUCTS:
             self.assertLess(eligible_cycles(self.now,model)[0],self.now)
+        self.assertTrue(all(c.hour in (3,9,15,21) for c in eligible_cycles(self.now,"RAP",4)))
     def test_noaa_inventory_last_record_and_exclusions(self):
         idx="1:0:d=2026122400:TMP:2 m above ground:24 hour fcst:\n2:80:d=2026122400:TMP:2 m above ground:18-24 hour max fcst:\n3:150:d=2026122400:UGRD:10 m above ground:24 hour fcst:\n4:200:d=2026122400:DPT:2 m above ground:24 hour fcst:"
         selected=noaa_inventory(idx,280,"deterministic",24)
@@ -27,10 +31,15 @@ class GridTests(unittest.TestCase):
         self.assertEqual(selected["dpt"][:2],(200,279))
         self.assertNotIn("u",noaa_inventory(idx,280,"mean",24))
         with self.assertRaises(ValueError): noaa_inventory(idx,100,"deterministic",24)
+    def test_nbm_std_dev_not_selected(self):
+        idx="1:0:d=2026122400:DPT:2 m above ground:24 hour fcst:\n2:100:d=2026122400:DPT:2 m above ground:24 hour fcst:ens std dev:\n3:200:d=2026122400:TMP:2 m above ground:24 hour fcst:"
+        self.assertEqual(noaa_inventory(idx,300,"deterministic",24)["dpt"][:2],(0,99))
     def test_ecmwf_members_require_all(self):
         rows=[{"param":"2t","levtype":"sfc","step":"24","type":"pf","number":i,"_offset":i*100,"_length":100} for i in range(1,51)]
         txt="\n".join(map(json.dumps,rows))
         self.assertEqual(len(ecmwf_inventory(txt,"members",24,50)),50)
+        extended=rows+[dict(row,param="2d",_offset=row["_offset"]+10000) for row in rows]
+        self.assertEqual(len(ecmwf_inventory("\n".join(map(json.dumps,extended)),"members",24,50)),100)
         with self.assertRaises(ValueError): ecmwf_inventory("\n".join(map(json.dumps,rows[:-1])),"members",24,50)
     def test_pairwise_exact_vintage_and_observation_qc(self):
         base={"station":"KBTR","init":"2026-12-24T00:00:00Z","valid":"2026-12-25T00:00:00Z","lead":24,"tmp":70}

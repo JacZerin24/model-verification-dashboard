@@ -6,7 +6,8 @@
       "products": [
         "NBS",
         "NBE",
-        "NBM_QMD"
+        "NBM_QMD",
+        "NBM_CORE"
       ],
       "effective_from": "2026-08-21T19:00:00Z",
       "model_version": "5.0.15",
@@ -18,15 +19,16 @@
       "products": [
         "NBS",
         "NBE",
-        "NBM_QMD"
+        "NBM_QMD",
+        "NBM_CORE"
       ],
       "effective_from": "2026-11-03T12:00:00Z",
-      "model_version": "5.0.15",
+      "model_version": "5.1",
       "configuration_epoch": "NBM-RRFS-input-transition-2026-11-03",
-      "version_notice": "NWS SCN 26-74",
+      "version_notice": "NOAA MDL NBM operational version page",
       "configuration_notice": "NWS SCN 26-89",
-      "reference": "https://www.weather.gov/notification",
-      "note": "Latest documented version; SCN 26-89 changes Core/QM inputs but does not identify a replacement version number."
+      "reference": "https://vlab.noaa.gov/web/mdl/nbm/",
+      "note": "MDL confirms version 5.1 effective 12Z November 3, 2026."
     }
   ]
 }
