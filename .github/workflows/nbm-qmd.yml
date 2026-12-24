@@ -53,11 +53,13 @@ jobs:
         run: |
           set -o pipefail
           python backend/nbm_tmax.py --days "$BACKFILL_DAYS" 2>&1 | tee /tmp/nbm-tmax-job.log
+      - name: Audit durable archive and complete percentile case datasets
+        run: python backend/check_research.py --dataset qmd --dataset tmax
       - name: Inspect maximum-temperature percentile inventory
         run: python backend/probe_qmd_tmax.py
 
       - name: Store QMD source health and verified sample archive
-        if: always()
+        if: success()
         run: |
           mkdir -p diagnostics
           {
@@ -71,7 +73,7 @@ jobs:
           } > diagnostics/qmd-run.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add diagnostics/qmd-run.txt
+          git add diagnostics/qmd-run.txt data/durable data/verification
           if [ -f diagnostics/tmax-inventory.txt ]; then git add diagnostics/tmax-inventory.txt; fi
           if [ -f data/archive/qmd_forecasts.json ]; then git add data/archive/qmd_forecasts.json; fi
           if [ -f public/data/qmd.json ]; then git add public/data/qmd.json; fi

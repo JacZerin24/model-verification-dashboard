@@ -118,3 +118,7 @@ NAM MOS was discontinued at 12 UTC November 3, 2026 ([NWS SCN 26-47](https://www
 Source health is separate from deployment success. Station freshness thresholds are initial engineering defaults (ASOS 3h, NBS 18h, other MOS 30h). Independent percentile payloads own their availability metadata.
 
 QMD/Tmax completeness is measured against the latest expected cycle. A separate health validation step follows deployment; degraded data can be published with explicit warnings. Production workflows use the same concurrency group and PR checks do not commit or deploy.
+
+## Phase 2 research archive and verification datasets
+
+See [Data foundation and reproducibility](docs/data-foundation.md) for the versioned schema, permanent daily partitions, conservative receipt-time availability, QC, full case exports, integrity checks and storage limitations. Rolling public dashboard JSON remains unchanged in purpose; research data stays outside Pages. CI regenerates and checks all three verification datasets against existing archived data.
