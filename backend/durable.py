@@ -16,11 +16,11 @@ DURABLE = ROOT / "data" / "durable"
 SCHEMA_VERSION = 1
 VERSION_REGISTRY = json.loads(Path(__file__).with_name("model_versions.json").read_text())
 DATASETS = ("forecasts", "observations", "qmd_forecasts", "tmax_forecasts",
-            "metar_max6h", "retired_nam_mos", "grid_forecasts")
+            "metar_max6h", "retired_nam_mos", "grid_forecasts", "extended_forecasts", "extended_observations")
 UNITS = {"tmp": "degF", "dpt": "degF", "wsp": "kt", "gst": "kt",
-         "tmax18": "degF", "max6h": "degF", "gstmax":"kt"}
+         "tmax18": "degF", "max6h": "degF", "gstmax":"kt", "tmin18":"degF", "min6h":"degF", "vis":"mi", "cig":"ft", "qpf6":"in", "pop6":"fraction"}
 BOUNDS = {"tmp": (-80,145), "dpt": (-100,115), "wsp": (0,160),
-          "gst": (0,180), "tmax18": (-80,145), "max6h": (-80,145), "gstmax":(0,180)}
+          "gst": (0,180), "tmax18": (-80,145), "max6h": (-80,145), "gstmax":(0,180), "tmin18":(-100,145), "min6h":(-100,145), "vis":(0,10), "cig":(0,5000), "qpf6":(0,40), "pop6":(0,1)}
 
 def stamp(value=None):
     if value is None:
@@ -100,7 +100,7 @@ def normalize(dataset, row):
     """Yield a common long-format payload per reported variable/quantile."""
     if dataset not in DATASETS:
         raise ValueError("Unknown dataset: "+dataset)
-    forecast = dataset in ("forecasts","retired_nam_mos","qmd_forecasts","tmax_forecasts","grid_forecasts")
+    forecast = dataset in ("forecasts","retired_nam_mos","qmd_forecasts","tmax_forecasts","grid_forecasts","extended_forecasts")
     quantile = dataset in ("qmd_forecasts","tmax_forecasts")
     end = stamp(row["valid"])
     init = stamp(row["init"]) if forecast else None
@@ -108,7 +108,12 @@ def normalize(dataset, row):
     statistic = "instantaneous"
     product = row.get("model") if forecast else "ASOS"
     source = "IEM station MOS" if forecast else "IEM ASOS/METAR"
-    if quantile:
+    if dataset in ("extended_forecasts","extended_observations"):
+        product,source=row["product"],row["source"]
+        start=stamp(row.get("start",row["valid"]))
+        statistic=row["statistic"]
+        fields=[(row["element"],row["value"])]
+    elif quantile:
         product, source = "NBM_QMD", "NOAA NBM QMD CONUS GRIB2"
         if dataset == "tmax_forecasts":
             start = stamp(row["periodStart"])
@@ -122,7 +127,9 @@ def normalize(dataset, row):
     else:
         fields = [(e,row.get(e)) for e in ("tmp","dpt","wsp","gst","gstmax")]
     source_ref = None
-    if quantile:
+    if dataset in ("extended_forecasts","extended_observations"):
+        source_ref=row["source_reference"]
+    elif quantile:
         cycle = time_value(init)
         date, hour = cycle.strftime("%Y%m%d"), cycle.strftime("%H")
         source_ref = f"https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{date}/{hour}/qmd/blend.t{hour}z.qmd.f{int(row['lead']):03d}.co.grib2"
@@ -149,13 +156,13 @@ def normalize(dataset, row):
             "kind":"forecast" if forecast else "observation",
             "station":row["station"], "product":product, "source":source,
             "source_reference":source_ref, "element":element, "unit":UNITS[element],
-            "statistic":field_statistic, "percentile":int(row["percentile"]) if quantile else None,
+            "statistic":field_statistic, "percentile":int(row["percentile"]) if quantile or dataset=="extended_forecasts" and row.get("percentile") is not None else None,
             "value":float(value), "init_time":init, "issued_at":row.get("issued_at"),
             "valid_start":field_start, "valid_end":end,
             "lead_hours":float(row["lead"]) if forecast else None,
             **version_metadata(product,init,version),
             "qc_flags":qc_flags(row,element,value),
-            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata","fieldMetadata","guidance_kind","ensemble_members","ensemble_member_values","ensemble_spread","ensemble_member_fields","ensemble_spread_fields","gustPeriodStart","gustPeriodEnd") if k in row},
+            "source_metadata":{k:row[k] for k in ("gridDistanceKm","verificationKind","periodStart","periodEnd","gribMetadata","fieldMetadata","guidance_kind","ensemble_members","ensemble_member_values","ensemble_spread","ensemble_member_fields","ensemble_spread_fields","gustPeriodStart","gustPeriodEnd","source_reports","inventory","gribMetadata","observationBasis","eventThreshold","eventOperator") if k in row},
         }
         if forecast and (time_value(end)-time_value(init)).total_seconds()/3600 != payload["lead_hours"]:
             raise ValueError("Initialization/valid/lead mismatch")
