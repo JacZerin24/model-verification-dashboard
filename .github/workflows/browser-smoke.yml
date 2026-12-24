@@ -30,6 +30,8 @@ jobs:
           python backend/check_research.py --dataset deterministic --dataset qmd --dataset tmax
           python backend/grid_guidance.py --offline
           python backend/forecast_explorer.py
+          python backend/extended_science.py --offline
+          python backend/verification_science.py
           python scripts/check-data-health.py --offline-regression
       - name: Upload research validation manifests
         uses: actions/upload-artifact@v4

@@ -57,7 +57,7 @@ def precipitation(raw,valid):
     end=synoptic_near(valid)
     if not end or " RMK " not in raw or re.search(r"\bSPECI\b",raw):return None
     rm=raw.split(" RMK ",1)[1]
-    if re.search(r"\b(?:PNO|PWINO|P////|6////|\$)\b",rm) or "$" in rm:return None
+    if re.search(r"\b(?:PNO|PWINO)\b|(?:^|\s)(?:P////|6////)(?:\s|$)",rm) or "$" in rm:return None
     m=PRECIP_GROUP.search(rm)
     if m:
         return (int(m[1])/100,"explicit_6h_amount_or_trace") if m[1]!="////" else None
@@ -66,6 +66,7 @@ def precipitation(raw,valid):
     return None
 
 def ceiling(raw):
+    if re.search(r"\b(?:CHINO|CLDNO)\b",raw):return None
     body=raw.split(" RMK ",1)[0]
     if re.search(r"\b(?:BKN|OVC|VV)///",body):return None
     layers=[int(x)*100 for x in re.findall(r"\b(?:BKN|OVC|VV)(\d{3})(?:CB|TCU)?\b",body)]
@@ -115,6 +116,7 @@ def inventory(text,total,lead,minimum=False):
         parts=desc.split(":")
         if len(parts)<4:continue
         field,level,temporal=parts[1:4];suffix=":".join(parts[4:]).strip(": ")
+        if off<0 or ends[off]<=off:continue
         if minimum:
             m=re.fullmatch(r"(\d+)-(\d+) hour min fcst",temporal)
             p=re.fullmatch(r"(10|25|50|75|90)% level",suffix)
@@ -255,7 +257,8 @@ def run(offline=False,days=2):
             for cycle in eligible_cycles(now,m,max(1,days*4)):
                 for lead in LEADS:
                     if lead not in supported_leads(m,cycle):continue
-                    if any(r["product"]==m and r.get("init")==iso(cycle) and r["lead"]==lead for r in forecasts.values()):continue
+                    existing=[r for r in forecasts.values() if r["product"]==m and r.get("init")==iso(cycle) and r["lead"]==lead]
+                    if all(sum(r["element"]==e for r in existing)==len(STATIONS) for e in ("vis","cig","qpf6")):continue
                     tasks.append((m,cycle,lead,False))
         # Test only 18h windows ending 12Z, exact inventory support. Synoptic
         # 18Z initializations allow f18, f42, f66; 00Z f36/f60.

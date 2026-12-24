@@ -46,9 +46,9 @@ def normalized_det(cases,grid,extended):
         fs=c["forecasts"];baseline=next((f for f in fs if f["product"]=="NBS"),None) or next((f for f in fs if f["product"]=="NBE"),None)
         cohort="+".join(sorted(f["product"] for f in fs))
         for f in fs:
-            if baseline and f["product"]==baseline["product"]:continue
+            reference=baseline if baseline and f["product"]!=baseline["product"] else None
             out.append({"dataset":"MOS common cohort","station":c["station"],"product":f["product"],"element":c["element"],"valid":c["valid_end"],"start":c["valid_start"],"observed_at":c["observed_at"],"lead":c["lead_bin"],
-                        "forecast":f["value"],"observed":c["observed"],"baseline":baseline["value"] if baseline else None,"baselineProduct":baseline["product"] if baseline else None,"cohort":cohort})
+                        "forecast":f["value"],"observed":c["observed"],"baseline":reference["value"] if reference else None,"baselineProduct":reference["product"] if reference else None,"cohort":cohort})
     for c in grid:
         out.append({"dataset":"Native exact NBM pair","station":c["station"],"product":c["model"],"element":c["element"],"valid":c["valid"],"observed_at":c["observed_at"],"lead":str(c["lead"])+"h",
                     "forecast":c["forecast"],"observed":c["observed"],"baseline":c["nbm_core"],"baselineProduct":"NBM_CORE","cohort":c["model"]+"+NBM_CORE"})
@@ -78,7 +78,7 @@ def quantile_groups(datasets):
                 vs=[q[str(p)] for p in (10,25,50,75,90)]
                 if vs!=sorted(vs):continue
                 r={"station":c["station"],"start":c["valid_start"],"valid":c["valid_end"],"quantiles":q,"observed":c["observed"]}
-                for s in ("ALL",c["station"]):groups[(dataset,c["element"],str(f["lead_hours"])+"h",s)].append(r)
+                for s in ("ALL",c["station"]):groups[(dataset,c["element"],f"{float(f['lead_hours']):g}h",s)].append(r)
     return [dict(dataset=k[0],element=k[1],lead=k[2],station=k[3],**quantile_metrics(v)) for k,v in sorted(groups.items())]
 
 def member_cases(rows,obs,now):
@@ -130,7 +130,9 @@ def run():
     d=group_det(normalized_det(det,grid,extended),regime_lookup(obs))
     q=quantile_groups(qs)
     en,reliability=ensemble_groups(members,prob)
-    write_json(OUT,{"schemaVersion":1,"generatedAt":iso(now),"inputs":inputs,"units":ELEMENT_UNITS,"deterministic":d,"quantile":q,"ensemble":en,"reliability":reliability,
+    health_path=ROOT/"public"/"data"/"extended-health.json"
+    health=json.loads(health_path.read_text()) if health_path.exists() else {"forecastRows":0,"observationRows":0,"warnings":[],"sourceCounts":{}}
+    write_json(OUT,{"extendedHealth":health,"schemaVersion":1,"generatedAt":iso(now),"inputs":inputs,"units":ELEMENT_UNITS,"deterministic":d,"quantile":q,"ensemble":en,"reliability":reliability,
                     "coverage":{"deterministicCases":len(det),"nativePairs":len(grid),"memberCases":len(members),"qmdCases":len(qs["qmd"]),"tmaxCases":len(qs["tmax"]),"tminCases":len(qs["tmin"]),"extendedDeterministicCases":len(extended),"extendedProbabilityCases":len(prob)},
                     "methodNotes":["Different products and cohorts are not interchangeable rankings.","Three-day UTC calendar block bootstrap, 400 replicates; interval withheld below 30 cases, 21 observed days or 8 blocks. Exploratory, not a significance test.","Regimes are observed-condition stratifications, not predictors or diagnosed synoptic regimes.","Five-quantile calibration uses empirical strict/inclusive coverage and WIS; no invented tail probabilities.","ECMWF ensemble probabilities use 50 perturbed members, not the control. Sample climatology Brier skill is descriptive, not out-of-sample.","Retrospective original-vintage scores are not certified as operational as-of predictions."]})
     print("SCIENCE",json.dumps({"deterministicGroups":len(d),"quantileGroups":len(q),"ensembleGroups":len(en),"reliabilityGroups":len(reliability),"memberCases":len(members),"extendedCases":len(extended),"tminCases":len(qs["tmin"])}))

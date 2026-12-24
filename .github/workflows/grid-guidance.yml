@@ -51,13 +51,15 @@ jobs:
           set -o pipefail
           python backend/grid_guidance.py --leads 6 12 18 24 36 48 60 72 84 96 120 144 168 192 216 240 --cycles 1 | tee /tmp/grid.log
       - name: Export forecast explorer from latest archives
-        run: python backend/forecast_explorer.py
+        run: |
+          python backend/forecast_explorer.py
+          python backend/verification_science.py
       - name: Preserve native research archive and data
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/durable data/archive/grid_forecasts.json data/verification/grid_pairs public/data/grid-guidance.json
-          git add public/data/explorer
+          git add public/data/explorer public/data/science.json data/verification/member_probability
           if [ -f diagnostics/grid-recovery.json ]; then git add diagnostics/grid-recovery.json; fi
           if ! git diff --cached --quiet; then
             git commit -m 'data: archive native model guidance and common verification pairs'
