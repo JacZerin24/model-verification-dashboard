@@ -1,10 +1,11 @@
 Real Chromium / Playwright deployment smoke test
-2026-12-24T21:56:59.296Z
+2026-12-24T22:21:59.603Z
 Result: PASS
 Page: https://jaczerin24.github.io/model-verification-dashboard/
 JavaScript errors: 0
 Browser and checks:
 Default guidance landing page: rendered
+Forecast explorer: actual station data, interactive meteogram, location, vintage comparison, departure and threshold controls rendered
 Percentile page: rendered
 QMD chart or grounded empty state: rendered
 Daytime maximum selection: rendered
