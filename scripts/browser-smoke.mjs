@@ -111,6 +111,9 @@ async function main() {
   await page.locator('.station-table').waitFor({ state: 'visible' })
   logs.push('Station comparison: rendered')
 
+  await page.getByRole('button', { name: /Native model guidance/i }).click()
+  await page.getByRole('heading', { name: /Model guidance and NBM Core comparisons/i }).waitFor({state:'visible'})
+  logs.push('Native grid guidance: rendered')
   insist(errors.length === 0, 'Browser reported ' + errors.length + ' JS/asset errors')
   succeeded = true
   logs.push('Browser smoke test completed without uncaught runtime exceptions')

@@ -122,3 +122,7 @@ QMD/Tmax completeness is measured against the latest expected cycle. A separate 
 ## Phase 2 research archive and verification datasets
 
 See [Data foundation and reproducibility](docs/data-foundation.md) for the versioned schema, permanent daily partitions, conservative receipt-time availability, QC, full case exports, integrity checks and storage limitations. Rolling public dashboard JSON remains unchanged in purpose; research data stays outside Pages. CI regenerates and checks all three verification datasets against existing archived data.
+
+## Phase 3 native model guidance pilot
+
+See [native source matrix and acceptance](docs/native-guidance.md). Native grid samples and ensemble products are separate from station MOS and QMD. Initial pilot schedules 12/24h leads at major cycles, including 24h 50-perturbed-member ECMWF temperature means. The new page reports real availability and pairwise exact-vintage NBM Core comparisons; it never substitutes another model. Full forecast horizon/cycle expansion and individual source validation are gated on actual ingestion results.
