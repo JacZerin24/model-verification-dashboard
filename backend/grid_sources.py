@@ -47,6 +47,13 @@ def supported_leads(model,cycle):
                  ((model.startswith("IFS") and cycle.hour in (6,18) and h>144) or
                   (model=="NBM_CORE" and cycle.hour%6!=0 and h>120)))
 
+ECMWF_ROOTS=("https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com",
+             "https://d2zvc0wgha4k2l.cloudfront.net",
+             "https://data.ecmwf.int/forecasts")
+
+def is_ecmwf_url(url):
+    return any(url.startswith(root+"/") for root in ECMWF_ROOTS)
+
 def urls(model,cycle,lead):
     d,h=cycle.strftime("%Y%m%d"),cycle.strftime("%H")
     f=f"{lead:03d}"
@@ -77,4 +84,4 @@ def urls(model,cycle,lead):
     modelpath="ifs" if model.startswith("IFS") else ("aifs-ens" if model=="AIFS_ENS50" else "aifs-single")
     stream="enfo" if PRODUCTS[model].kind=="members" else "oper"
     types=["ef","pf"] if model=="IFS_ENS50" else ["pf","ef"] if model=="AIFS_ENS50" else ["fc"]
-    return [f"{root}/{d}/{h}z/{modelpath}/0p25/{stream}/{d}{h}0000-{lead}h-{stream}-{typ}.grib2" for typ in types for root in ("https://data.ecmwf.int/forecasts","https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com")]
+    return [f"{root}/{d}/{h}z/{modelpath}/0p25/{stream}/{d}{h}0000-{lead}h-{stream}-{typ}.grib2" for typ in types for root in ECMWF_ROOTS]

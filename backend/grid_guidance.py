@@ -7,6 +7,7 @@ import re
 import statistics
 import urllib.request
 import urllib.error
+import http.client
 import threading
 import time
 import tempfile
@@ -15,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
-from grid_sources import PRODUCTS, eligible_cycles, supported_leads, urls
+from grid_sources import PRODUCTS, eligible_cycles, supported_leads, urls, is_ecmwf_url
 from pipeline import STATIONS, ARCHIVE, ROOT, utcnow, iso, dt, read_archive, closest_observation, write_json
 from durable import preserve, seed_existing, qc_flags, audit
 from verification_store import STORE
@@ -35,6 +36,21 @@ def request(url,start=None,end=None,head=False):
     # NOMADS is a shared operational service. Pace requests across worker threads;
     # respect transient redirects/throttling rather than repeatedly hammering it.
     global _NOMADS_NEXT
+    if is_ecmwf_url(url):
+        # Bounded retry of transient connection/range errors; 404s immediately
+        # try another replica at the caller rather than retrying missing objects.
+        for attempt in range(2):
+            try:
+                return _request(url,start,end,head)
+            except urllib.error.HTTPError as exc:
+                if exc.code not in (408,429,500,502,503,504) or attempt==1: raise
+                retry=exc.headers.get('Retry-After','') if exc.headers else ''
+                delay=int(retry) if retry.isdigit() else 3
+                if delay>15: raise  # caller tries another replica
+                time.sleep(max(3,delay))
+            except (OSError,http.client.HTTPException):
+                if attempt==1: raise
+                time.sleep(3)
     if 'nomads.ncep.noaa.gov' not in url:
         return _request(url,start,end,head)
     with _NOMADS_LOCK:
@@ -205,7 +221,7 @@ def decode(message,field,cycle,lead,kind,member=None,submessage=1):
         ec.codes_release(gid)
 
 def sample_file(model,cycle,lead,url):
-    cfg=PRODUCTS[model];ecmwf="data.ecmwf.int" in url or "ecmwf-forecasts.s3" in url
+    cfg=PRODUCTS[model];ecmwf=is_ecmwf_url(url)
     if ecmwf:
         inv=ecmwf_inventory(request(url.removesuffix(".grib2")+".index").decode(),cfg.kind,lead,cfg.members)
     else:
@@ -355,12 +371,22 @@ def publish(rows,warnings,now,requested_leads=None):
         for r in rows:
             if r["model"]==feed["id"] and r["init"]==feed["latestCycle"]:
                 latest_rows.append({k:v for k,v in r.items() if k not in ("fieldMetadata","ensemble_member_values","ensemble_member_fields")})
-    write_json(OUT,{"generatedAt":iso(now),"dataStatus":"collecting" if rows else "unavailable","feeds":feeds,"latestForecasts":latest_rows,
+    write_json(OUT,{"generatedAt":iso(utcnow()),"collectionStartedAt":iso(now),"dataStatus":"collecting" if rows else "unavailable","feeds":feeds,"latestForecasts":latest_rows,
                     "scores":scores(cases,now),"quality":{"archiveRows":len(rows),"pairedCases":len(cases),"warnings":warnings,
                     "comparisonMethod":"Pairwise against NBM Core on exact initialization, valid time and lead. Cohorts vary by model; do not rank across pairs."}})
     if len({(c["model"],c["station"],c["init"],c["lead"],c["element"]) for c in cases})!=len(cases):
         raise ValueError("Duplicate native verification cases")
     print(f"GRID publication: {sum(f['records']>0 for f in feeds)}/{len(feeds)} feeds with data; {len(rows)} station forecasts; {len(cases)} NBM common pairs",flush=True)
+
+def field_set(row):
+    return {e for e in ("tmp","dpt","wsp","gst","gstmax") if row.get(e) is not None}
+
+def prefer_forecast(old,new):
+    """Preserve a complete original-vintage row if a repeat loses fields.
+    Do not splice values from different receipts into one source record."""
+    if old is None or field_set(old)<=field_set(new):
+        return new
+    return old
 
 def run(models,leads,cycles,offline=False,historical_hours=0):
     now=utcnow();seed_existing()
@@ -372,7 +398,7 @@ def run(models,leads,cycles,offline=False,historical_hours=0):
     existing={k for k,s in groups.items() if s==set(STATIONS)}
     # Retry recovered incomplete wind/gust fields rather than declaring them complete.
     for r in old:
-        if (r["model"]=="NBM_CORE" and "gst" not in r and "gstmax" not in r) or (r["model"]=="RAP" and "wsp" not in r):
+        if (r["model"]=="NBM_CORE" and "gst" not in r and "gstmax" not in r) or (r["model"]=="RAP" and "wsp" not in r) or (r["model"] in ("IFS","AIFS","IFS_ENS50","AIFS_ENS50") and not {"tmp","dpt","wsp"}<=field_set(r)):
             existing.discard((r["model"],r["init"],r["lead"]))
     # NBM needs only the overlap with a non-synoptic product at that cycle.
     # Avoid fetching unsupported extended files for RAP-only cycles.
@@ -386,7 +412,9 @@ def run(models,leads,cycles,offline=False,historical_hours=0):
                 for row in rows: batches[row["received_at"]].append(row)
                 for received,batch in batches.items():
                     preserve("grid_forecasts",batch,received,"backfill" if dt(batch[0]["valid"])<=dt(received) else "live")
-                    for row in batch: data[(row["model"],row["station"],row["init"],row["lead"])]=row
+                    for row in batch:
+                        key=(row["model"],row["station"],row["init"],row["lead"])
+                        data[key]=prefer_forecast(data.get(key),row)
     archive=sorted((r for r in data.values() if dt(r["valid"])>=now-timedelta(days=35)),key=lambda r:(r["model"],r["init"],r["lead"],r["station"]))
     write_json(GRID_FILE,archive)
     publish(archive,warnings,now,leads)
