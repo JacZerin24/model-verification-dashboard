@@ -2,7 +2,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from pipeline import calculate, calculate_fair, closest_observation, merge, number, parse_asos, parse_mos
+from pipeline import source_health, MODELS, calculate, calculate_fair, closest_observation, merge, number, parse_asos, parse_mos
 
 
 class PipelineTests(unittest.TestCase):
@@ -55,7 +55,7 @@ class PipelineTests(unittest.TestCase):
                 "lead": 24, "tmp": 70}
         forecasts = [{**base, "model": model,
                       "init": "2026-10-20T00:00:00Z"}
-                     for model in ("NBS", "NBE", "GFS")]
+                     for model in ("NBS", "NBE")]
         obs = [{"station": "KBTR", "valid": base["valid"], "tmp": 70}]
         scores, daily, count = calculate_fair(forecasts, obs, datetime(2026,10,22,tzinfo=timezone.utc))
         self.assertEqual(scores, [])
@@ -73,10 +73,10 @@ class PipelineTests(unittest.TestCase):
                   and row["element"] == "tmp" and row["days"] == 7
                   and row["lead"] == "24-48"]
         self.assertEqual(count, 1)
-        self.assertEqual(len(sample), 4)
+        self.assertEqual(len(sample), 3)
         self.assertEqual({row["n"] for row in sample}, {1})
-        self.assertEqual(next(x["mae"] for x in sample if x["model"]=="NAM"), 1)
-        self.assertEqual(next(x["winRate"] for x in sample if x["model"]=="NAM"), 100)
+        self.assertEqual(next(x["mae"] for x in sample if x["model"]=="NBS"), 2)
+        self.assertEqual(next(x["winRate"] for x in sample if x["model"]=="NBS"), 100)
         self.assertTrue(any(x["station"] == "ALL" for x in scores))
 
     def test_common_case_selects_nearest_lead_center(self):
@@ -97,7 +97,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(nbs["mae"], 1)
 
 
-    def test_short_range_compares_three_available_products(self):
+    def test_short_range_compares_two_active_products(self):
         from datetime import datetime, timezone
         valid = "2026-10-21T00:00:00Z"
         fcsts = [{"station":"KBTR","valid":valid,"init":"2026-10-20T12:00:00Z",
@@ -108,8 +108,8 @@ class PipelineTests(unittest.TestCase):
         short = [x for x in scores if x["station"]=="KBTR" and x["days"]==7
                  and x["element"]=="tmp" and x["lead"]=="12-24"]
         self.assertEqual(count, 1)
-        self.assertEqual(len(short), 3)
-        self.assertEqual({x["model"] for x in short}, {"NBS","GFS","NAM"})
+        self.assertEqual(len(short), 2)
+        self.assertEqual({x["model"] for x in short}, {"NBS","GFS"})
 
     def test_wind_gust_compares_nbm_products_only(self):
         from datetime import datetime, timezone
@@ -124,6 +124,21 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(count,1)
         self.assertEqual(len(gust),2)
         self.assertEqual(gust[0]["model"],"NBS")
+
+    def test_retired_nam_not_active(self):
+        self.assertNotIn("NAM", MODELS)
+
+    def test_source_health_missing_stale_and_degraded(self):
+        now = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+        f = [{"station":"KBTR","model":"GFS","init":"2026-12-24T06:00:00Z",
+              "valid":"2026-12-24T18:00:00Z","tmp":70,"dpt":60,"wsp":5}]
+        o = [{"station":"KBTR","valid":"2026-12-24T08:00:00Z","tmp":60}]
+        lookup = {(x["station"],x["source"]):x for x in source_health(f,o,now)}
+        self.assertEqual(lookup["KBTR","GFS"]["status"],"healthy")
+        self.assertEqual(lookup["KBTR","ASOS"]["status"],"stale")
+        self.assertEqual(lookup["KBTR","NBE"]["status"],"missing")
+        failed = source_health(f,o,now,["KBTR GFS: HTTP 503"])
+        self.assertEqual(next(x["status"] for x in failed if x["station"]=="KBTR" and x["source"]=="GFS"),"degraded")
 
     def test_time_tolerance(self):
         obs = [{"valid": "2026-10-21T00:50:00Z", "tmp": 70}]

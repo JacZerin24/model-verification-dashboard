@@ -23,6 +23,8 @@ type DailyScore = {
   station: string; model: string; element: string; lead: string;
   day: string; n: number; mae: number
 }
+type SourceHealth = {station:string;source:string;status:string;latestTime:string|null;ageHours:number|null;freshnessLimitHours:number;currentRecords:number;elementCounts:Record<string,number>;fetchFailed:boolean}
+type QuantileHealth = {expectedCycle:string;expectedValues:number;availableValues:number;status:string;latestCycle:string|null}
 type Dashboard = {
   generatedAt: string | null
   dataStatus: string
@@ -35,7 +37,7 @@ type Dashboard = {
   quality?: {
     forecastRecords?: number; observationRecords?: number
     matchedElementPairs30d?: number; fairCaseKeys30d?: number
-    warnings?: string[]; NBMPercentilesAvailable?: boolean
+    warnings?: string[]; sourceHealth?: SourceHealth[]
     historyEarliestForecastRun?: string|null; historyLatestForecastRun?: string|null
   }
 }
@@ -53,7 +55,7 @@ type QmdCase = VerificationCase & {
 }
 type QmdData = { generatedAt:string|null; dataStatus:string; scores:QmdScore[];
  recentCases?:QmdCase[]; timeseries?:VerificationCase[]; verificationType?:string;
- quality:{archivedQuantilePoints:number;completeVerifyingCases:number;distinctObservedStationWindows?:number;warnings:string[];sourceCycles?:string} }
+ quality:{archivedQuantilePoints:number;completeVerifyingCases:number;distinctObservedStationWindows?:number;warnings:string[];sourceCycles?:string;sourceHealth?:QuantileHealth} }
 type Tab = 'rankings' | 'stations' | 'percentiles' | 'about'
 type Lead = '0-12' | '12-24' | '24-48' | '48-72' | '72-120'
 const LEAD_OPTIONS: {value: Lead; label: string; short: string}[] = [
@@ -76,7 +78,7 @@ const FILLER: Dashboard = {
   ],
   models:[
     {id:'NBS',label:'NBM Short'}, {id:'NBE',label:'NBM Extended'},
-    {id:'GFS',label:'GFS MOS'}, {id:'NAM',label:'NAM MOS'},
+    {id:'GFS',label:'GFS MOS'},
   ],
   elements:[
     {id:'tmp',label:'Temperature',unit:'°F'},{id:'dpt',label:'Dew point',unit:'°F'},
@@ -84,9 +86,9 @@ const FILLER: Dashboard = {
   ],
   fairScores:[], dailyScores:[],
   comparisonProducts: {
-    tmp: {'0-12':['NBS','GFS','NAM'],'12-24':['NBS','GFS','NAM'],'24-48':['NBS','NBE','GFS','NAM'],'48-72':['NBS','NBE','GFS','NAM'],'72-120':['NBS','NBE','GFS','NAM']},
-    dpt: {'0-12':['NBS','GFS','NAM'],'12-24':['NBS','GFS','NAM'],'24-48':['NBS','NBE','GFS','NAM'],'48-72':['NBS','NBE','GFS','NAM'],'72-120':['NBS','NBE','GFS','NAM']},
-    wsp: {'0-12':['NBS','GFS','NAM'],'12-24':['NBS','GFS','NAM'],'24-48':['NBS','NBE','GFS','NAM'],'48-72':['NBS','NBE','GFS','NAM'],'72-120':['NBS','NBE','GFS','NAM']},
+    tmp: {'0-12':['NBS','GFS'],'12-24':['NBS','GFS'],'24-48':['NBS','NBE','GFS'],'48-72':['NBS','NBE','GFS'],'72-120':['NBS','NBE','GFS']},
+    dpt: {'0-12':['NBS','GFS'],'12-24':['NBS','GFS'],'24-48':['NBS','NBE','GFS'],'48-72':['NBS','NBE','GFS'],'72-120':['NBS','NBE','GFS']},
+    wsp: {'0-12':['NBS','GFS'],'12-24':['NBS','GFS'],'24-48':['NBS','NBE','GFS'],'48-72':['NBS','NBE','GFS'],'72-120':['NBS','NBE','GFS']},
     gst: {'24-48':['NBS','NBE'],'48-72':['NBS','NBE'],'72-120':['NBS','NBE']},
   },
 }
@@ -268,7 +270,7 @@ function App() {
       </nav>
       <div className="side-bottom">
         <div className="data-status"><span className={'status-dot '+(data.dataStatus==='active'?'active':'')}/>
-          <div><strong>{data.dataStatus==='active'?'Archive collecting':'Waiting for first ingestion'}</strong>
+          <div><strong>{data.dataStatus==='active'?'Archive collecting':data.dataStatus==='degraded'?'Data degraded':'Waiting for first ingestion'}</strong>
             <small>Last update: {formatUpdated(data.generatedAt)}</small></div></div>
         <p>Independent station-based research.<br/>Not an official NWS product.</p>
       </div>
@@ -289,6 +291,16 @@ function App() {
         {loadError&&<div className="alert danger"><CircleAlert size={18}/> Couldn't load verification data: {loadError}. Rankings are unavailable.</div>}
         {(data.quality?.warnings?.length||0)>0&&<details className="alert warning"><summary><CircleAlert size={17}/> {data.quality?.warnings?.length} data feed warning(s) in the latest update. <ChevronDown size={15}/></summary>
           <ul>{data.quality?.warnings?.slice(0,15).map((x,i)=><li key={i}>{x}</li>)}</ul></details>}
+        <details className="surface caveat-box">
+          <summary><strong>Data health · source freshness and completeness</strong></summary>
+          <p>Deployment success is separate from source health. NAM MOS retired November 3, 2026; historical records are preserved separately.</p>
+          {data.generatedAt && Date.now()-Date.parse(data.generatedAt)>8*3600000 && <p role="alert">Station verification payload is stale (over 8 hours since generation).</p>}
+          {data.quality?.sourceHealth ? <><p>{data.quality.sourceHealth.filter(x=>x.status==='healthy').length} of {data.quality.sourceHealth.length} station/source feeds healthy at collection time.</p>
+          <div style={{overflowX:'auto'}}><table><thead><tr><th>Station</th><th>Source</th><th>Status</th><th>Age at collection</th><th>Current records</th></tr></thead><tbody>
+          {data.quality.sourceHealth.map(x=><tr key={x.station+x.source}><td>{x.station}</td><td>{friendly(x.source)}</td><td>{x.status}{x.fetchFailed?' (request failed)':''}</td><td>{x.ageHours===null?'—':x.ageHours.toFixed(1)+'h'}</td><td>{x.currentRecords}</td></tr>)}
+          </tbody></table></div></>:<p>Station-level health metadata not yet published.</p>}
+          {[{name:'NBM QMD',value:qmd,error:qmdLoadError},{name:'NBM 18h Tmax',value:tmaxData,error:tmaxLoadError}].map(({name,value,error})=><p key={name}><strong>{name}: </strong>{error?'Load failed: '+error:!value?'Awaiting data':(value.generatedAt&&Date.now()-Date.parse(value.generatedAt)>18*3600000?'STALE · ':'')+(value.quality.sourceHealth?value.quality.sourceHealth.status+' · '+value.quality.sourceHealth.availableValues+'/'+value.quality.sourceHealth.expectedValues+' latest expected quantiles':'health metadata pending')+' · '+value.quality.completeVerifyingCases+' verifying cases · '+value.quality.warnings.length+' warnings'}</p>)}
+        </details>
         {tab==='rankings'||tab==='stations'?<>
           <div className="intro">
             <div className="eyebrow"><span className="mini-bar"/> FORECAST VERIFICATION · GULF SOUTH</div>
@@ -372,7 +384,7 @@ function App() {
                   <Placeholder title="Daily trends are building" body="This panel fills as comparable cases verify over multiple days."/>}
               </section>
             </div>
-            <div className="bottom-actions"><span><Info size={15}/> Currently available: NBM Short, NBM Extended, GFS MOS and NAM MOS. Raw GFS/NAM/ECMWF are not yet scored; actual NBM QMD percentile verification is tracked separately.</span>
+            <div className="bottom-actions"><span><Info size={15}/> Currently available: NBM Short, NBM Extended and GFS MOS. NAM MOS is retired; raw GFS/RRFS/ECMWF are not yet scored. NBM QMD verification is tracked separately.</span>
               <button className="download-action" onClick={exportCSV}><Download size={16}/> Download verified scores</button></div>
           </>:<>
             <section className="surface station-section">
@@ -511,7 +523,7 @@ function App() {
             <ul>
               <li><strong>Small samples:</strong> fewer than 30 matched cases are marked preliminary; rankings alone do not establish statistically significant differences.</li>
               <li><strong>Lead windows:</strong> comparisons are within lead-time ranges, not identical exact initialization times. The archive is still accumulating.</li>
-              <li><strong>Guidance identity:</strong> GFS MOS and NAM MOS are statistically postprocessed guidance, not raw deterministic GFS or NAM. NBM Short/Extended are station text guidance, not QMD quantiles.</li>
+              <li><strong>Guidance identity:</strong> GFS MOS is statistically postprocessed guidance, not raw deterministic GFS. NAM MOS is retired and excluded from active rankings. NBM Short/Extended are station text guidance, not QMD quantiles.</li>
               <li><strong>Wind verification:</strong> station exposure, averaging periods and gust definitions may differ from model guidance; these are exploratory comparisons.</li>
               <li><strong>Data sources:</strong> Iowa Environmental Mesonet station model guidance and METAR/ASOS archive; observations matched within 40 minutes of model valid time.</li>
             </ul>

@@ -165,3 +165,14 @@ class QMDTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QuantileHealthTests(unittest.TestCase):
+    def test_latest_expected_cycle_completeness(self):
+        from datetime import datetime, timezone
+        from nbm_qmd import quantile_source_health, PERCENTILES
+        cycle = datetime(2026,12,24,0,tzinfo=timezone.utc)
+        rows = [dict(station='KBTR', element='tmp', lead=12, percentile=p, init='2026-12-24T00:00:00Z') for p in PERCENTILES]
+        self.assertEqual(quantile_source_health(rows,cycle,[12],['tmp'],['KBTR'])['status'],'healthy')
+        self.assertEqual(quantile_source_health(rows[:-1],cycle,[12],['tmp'],['KBTR'])['status'],'degraded')
+        self.assertEqual(quantile_source_health([],cycle,[12],['tmp'],['KBTR'])['status'],'missing')

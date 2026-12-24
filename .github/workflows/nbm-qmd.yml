@@ -1,17 +1,6 @@
 name: Archive and verify NBM QMD percentiles
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/nbm-qmd.yml'
-      - 'backend/nbm_qmd.py'
-      - 'backend/test_qmd.py'
-      - 'backend/nbm_tmax.py'
-      - 'backend/tmax_observations.py'
-      - 'backend/test_nbm_tmax.py'
-      - 'backend/test_tmax_observations.py'
-      - 'backend/probe_qmd_tmax.py'
   schedule:
     - cron: '47 3,9,15,21 * * *'
   workflow_dispatch:
@@ -130,3 +119,6 @@ jobs:
           git commit -m 'ci: record successful QMD Pages deployment' || true
           git pull --rebase origin main || true
           git push origin HEAD:main || true
+
+      - name: Validate source health independently of deployment
+        run: python scripts/check-data-health.py --dataset all

@@ -341,6 +341,16 @@ def available_qmd_cycles(now, days):
     ]
 
 
+def quantile_source_health(archive, expected_cycle, leads, elements, stations):
+    expected = {(s,e,l,q) for s in stations for e in elements for l in leads for q in PERCENTILES}
+    actual = {(r["station"],r["element"],r["lead"],r["percentile"]) for r in archive
+              if r["init"] == iso(expected_cycle)}
+    count = len(expected & actual)
+    return {"expectedCycle": iso(expected_cycle), "expectedValues": len(expected),
+            "availableValues": count, "status": "healthy" if count == len(expected) else "degraded" if count else "missing",
+            "latestCycle": max((r["init"] for r in archive), default=None)}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--days", type=int, default=2, help="How many recent UTC dates of 00/06/12/18Z QMD to attempt")
@@ -401,6 +411,7 @@ def main():
         "quality":{"archivedQuantilePoints":len(archive),"completeVerifyingCases":matched,
                    "observationToleranceMinutes":40,
                    "sameCycleGuidanceValues":guidance_counts,
+                   "sourceHealth":quantile_source_health(archive, max(available_qmd_cycles(now, 1)), LEADS, VARIABLES, list(STATIONS)[:args.max_stations]),
                    "warnings":warnings,"sourceCycles":"00/06/12/18Z","spatialMethod":"nearest grid point"},
     })
     print(f"QMD status: {len(archive)} quantile values; {matched} verifying cases; {len(warnings)} warnings",flush=True)

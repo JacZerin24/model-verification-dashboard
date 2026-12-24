@@ -17,6 +17,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from nbm_qmd import (
+    quantile_source_health,
     PERCENTILES, decode_points, get, parse_index, source_url, utcnow,
     verify,
 )
@@ -195,6 +196,7 @@ def run(no_network=False, days=7):
             "distinctObservedStationWindows":distinct_observed_windows,
             "metarSixHourReports":len(metar),
             "completeObservedWindows":len(periods),
+            "sourceHealth":quantile_source_health(archive, (now-timedelta(hours=15)).replace(hour=6,minute=0,second=0,microsecond=0), LEADS, ("tmp",), STATIONS),
             "sourceCycles":"06Z",
             "windowHours":HOURS,
             "observationToleranceMinutes":20,

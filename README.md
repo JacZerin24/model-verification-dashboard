@@ -22,14 +22,14 @@ Public, automatically updating, station-based **verification leaderboard** answe
 | NBM Short (NBS) | Active | Station text guidance |
 | NBM Extended (NBE) | Active at overlapping longer leads | Station text guidance, not the full QMD distribution |
 | GFS MOS | Active | Postprocessed statistical guidance, NOT raw deterministic GFS |
-| NAM MOS | Active | Postprocessed statistical guidance, NOT raw deterministic NAM |
-| Raw GFS, NAM, HRRR, RAP, ECMWF | Planned | Separate GRIB2 point data ingestion needed |
+| NAM MOS | Retired November 3, 2026 | Historical only |
+| Raw GFS, RRFS, HRRR, RAP, ECMWF | Planned | Separate GRIB2 point data ingestion needed |
 | NBM QMD P10/P25/P50/P75/P90 | Pilot collector implemented | Real GRIB2 byte-range extraction; verified percentile scores display only when complete cases exist |
 
 Available products vary legitimately by forecast element and lead:
-- Temperature, dew point and sustained wind for 0–24 hours: NBS, GFS MOS, NAM MOS. NBE begins at longer leads.
-- Temperature, dew point and wind at 24–72 hours and approximately +72h: NBS, NBE, GFS MOS, NAM MOS.
-- Wind gust for 24h and beyond where overlapping: NBS and NBE only. Ingested GFS/NAM MOS text has no gust values.
+- Temperature, dew point and sustained wind for 0–24 hours: NBS, GFS MOS. NBE begins at longer leads.
+- Temperature, dew point and wind at 24–72 hours and approximately +72h: NBS, NBE, GFS MOS.
+- Wind gust for 24h and beyond where overlapping: NBS and NBE only. Ingested GFS MOS text has no gust values.
 - Lead/element combinations without at least two comparable products are not offered.
 
 ## Scientific verification method
@@ -84,7 +84,7 @@ The percentile page now also ranks **P10, P25, P50, P75 and P90 by mean absolute
 
 Ranking percentiles as point forecasts is **descriptive**, not a proper assessment of quantile skill. Probabilistic calibration (observed fraction below each percentile, P10–P90/P25–P75 interval coverage, quantile loss and WIS) remains a separate component below the accuracy leaderboard.
 
-**Daily high temperatures (Tmax) are not yet included.** An observed high of 80°F must be verified against the matching 18-hour NBM daytime-maximum-temperature percentile field and a station maximum from that same interval. Instantaneous 2-m temperature at +12h is not a substitute for Tmax. See issue #3 for the next dataset.
+**An 18-hour daytime Tmax pilot is now included; official CLI calendar-day highs are not.** An observed high of 80°F must be verified against the matching 18-hour NBM daytime-maximum-temperature percentile field and a station maximum from that same interval. Instantaneous 2-m temperature at +12h is not a substitute for Tmax. See issue #3 for the next dataset.
 
 ## NBM QMD percentile verification (first implementation)
 
@@ -99,7 +99,7 @@ Scientific notes: the QMD P50 point forecast is not necessarily identical to NBM
 ## Next scientific milestones
 
 1. **NBM percentiles**: source verified QMD P05–P95 GRIB2 forecasts per station/lead and calculate interval coverage, quantile loss and WIS using actual observations.
-2. **Raw deterministic guidance**: extract GFS, NAM, HRRR, RAP and ECMWF at station coordinates, preserving model type, cycle, interpolation and availability time.
+2. **Raw deterministic guidance**: extract GFS, RRFS, HRRR, RAP and ECMWF at station coordinates, preserving model type, cycle, interpolation and availability time.
 3. **Statistical confidence**: uncertainty intervals, stratification by weather regime and season, and more archive history.
 4. **More elements**: high/low temperatures and precipitation, with correct valid periods and observation-window definitions.
 
@@ -110,3 +110,11 @@ Independent research, not an official NWS product. Data and GitHub Actions may b
 ## Next validation: true daily-maximum temperature
 
 NBM QMD daytime maximum temperature is a separate 18-hour forecast variable; instantaneous 2-m QMD temperature cannot be used as a proxy. Source inventory inspection is recorded in `diagnostics/tmax-inventory.txt`, while `backend/tmax_observations.py` and its unit tests define a conservative method to verify three consecutive six-hour ASOS maximum-temperature remarks against one 18-hour forecast window. These synoptic extremes do not necessarily match the official NWS local-standard-day CLI high. The 06Z QMD 18-hour MAX inventory has now been verified at f024, f048 and f072 (6–24, 30–48 and 54–72-hour statistical maximum fields). The dedicated pilot pipeline (backend/nbm_tmax.py) extracts these actual fields, verifies GRIB2 percentile and maximum-statistic metadata, downloads six-hour ASOS maximum-temperature remarks, and publishes a separate public/data/tmax.json only when genuine case-level matching succeeds. The UI adds a separately identified 'Daytime high (18-hour period)' option with sample sizes and the same verification chart, ranking, and calibration displays. The 18-hour observation period, not the official local-standard-day CLI high, is the comparison target.
+
+## Phase 1: active guidance and source health
+
+NAM MOS was discontinued at 12 UTC November 3, 2026 ([NWS SCN 26-47](https://www.weather.gov/media/notification/pdf_2026/SCN26-47_Retirement_of_NAM_SREF_HREF_HiresW_NAM_MOS_aad.pdf)). Active comparisons now use NBS/GFS MOS at short leads and NBS/NBE/GFS MOS at longer leads, with gusts limited to NBS/NBE. The fixed cohort never silently changes during a temporary outage. Historical NAM MOS records recovered from the last pre-retirement Git snapshot are stored separately in data/archive/retired_nam_mos.json; they do not expire with the rolling active archive. The snapshot is not necessarily a complete lifetime archive.
+
+Source health is separate from deployment success. Station freshness thresholds are initial engineering defaults (ASOS 3h, NBS 18h, other MOS 30h). Independent percentile payloads own their availability metadata.
+
+QMD/Tmax completeness is measured against the latest expected cycle. A separate health validation step follows deployment; degraded data can be published with explicit warnings. Production workflows use the same concurrency group and PR checks do not commit or deploy.

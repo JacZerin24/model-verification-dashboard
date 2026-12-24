@@ -37,7 +37,6 @@ MODELS = {
     "NBS": {"label": "NBM Short", "family": "NBM station guidance"},
     "NBE": {"label": "NBM Extended", "family": "NBM station guidance"},
     "GFS": {"label": "GFS MOS", "family": "Statistical guidance — not raw GFS"},
-    "NAM": {"label": "NAM MOS", "family": "Statistical guidance — not raw NAM"},
 }
 ELEMENTS = {
     "tmp": {"label": "Temperature", "unit": "°F", "min": -80, "max": 145},
@@ -49,14 +48,14 @@ LEADS = {"all": (0, 999), "0-12": (0, 12), "12-24": (12, 24),
          "24-48": (24, 48), "48-72": (48, 72), "72-120": (72, 120),
          "120+": (120, 999)}
 # Only compare products that actually carry each variable at each lead.
-# NBE begins at +24h in this text product; GFS/NAM MOS do not
+# NBE begins at +24h in this text product; GFS MOS does not
 # expose wind gust in the present station API response.
 PRODUCTS_BY_LEAD = {
-    "0-12": ("NBS", "GFS", "NAM"),
-    "12-24": ("NBS", "GFS", "NAM"),
-    "24-48": ("NBS", "NBE", "GFS", "NAM"),
-    "48-72": ("NBS", "NBE", "GFS", "NAM"),
-    "72-120": ("NBS", "NBE", "GFS", "NAM"),
+    "0-12": ("NBS", "GFS"),
+    "12-24": ("NBS", "GFS"),
+    "24-48": ("NBS", "NBE", "GFS"),
+    "48-72": ("NBS", "NBE", "GFS"),
+    "72-120": ("NBS", "NBE", "GFS"),
 }
 COMPARISON_PRODUCTS = {
     element: {
@@ -390,6 +389,31 @@ def calculate_fair(forecasts, observations, now):
     return fair_scores, daily_scores, common_count
 
 
+def source_health(forecasts, observations, now, warnings=()):
+    result = []
+    for station in STATIONS:
+        for source in (*MODELS, "ASOS"):
+            is_obs = source == "ASOS"
+            rows = [x for x in (observations if is_obs else forecasts)
+                    if x["station"] == station and (is_obs or x.get("model") == source)]
+            field = "valid" if is_obs else "init"
+            newest = max((x[field] for x in rows), default=None)
+            age = (now - dt(newest)).total_seconds() / 3600 if newest else None
+            limit = 3 if is_obs else (18 if source == "NBS" else 30)
+            current = [x for x in rows if (dt(x["valid"]) >= now - timedelta(hours=3) if is_obs
+                       else x["init"] == newest and dt(x["valid"]) >= now)]
+            required = ("tmp", "dpt", "wsp") + (("gst",) if source in ("NBS", "NBE") else ())
+            counts = {e: sum(x.get(e) is not None for x in current) for e in ELEMENTS}
+            failed = any(w.startswith(f"{station} {source}:") for w in warnings)
+            status = ("missing" if newest is None else "stale" if age > limit or age < -1
+                      else "degraded" if failed or any(not counts[e] for e in required) else "healthy")
+            result.append({"station": station, "source": source, "status": status,
+                           "latestTime": newest, "ageHours": round(age, 2) if age is not None else None,
+                           "freshnessLimitHours": limit, "currentRecords": len(current),
+                           "elementCounts": counts, "fetchFailed": failed})
+    return result
+
+
 def run(offline=False, backfill_days=0):
     now = utcnow()
     cutoff = iso(now - timedelta(days=35))
@@ -432,13 +456,15 @@ def run(offline=False, backfill_days=0):
                 warnings.append(f"{station} ASOS: {str(exc)[:130]}")
     forecasts = merge(forecasts, new_forecasts, ("station", "model", "init", "valid"), cutoff)
     observations = merge(observations, new_obs, ("station", "valid"), cutoff)
-    scores, latest, recent_obs, recent_pairs, matched = calculate(forecasts, observations, now)
+    active = [x for x in forecasts if x.get('model') in MODELS]
+    scores, latest, recent_obs, recent_pairs, matched = calculate(active, observations, now)
+    health = source_health(active, observations, now, warnings)
     fair_scores, daily_scores, common_count = calculate_fair(forecasts, observations, now)
     write_json(ARCHIVE / "forecasts.json", forecasts)
     write_json(ARCHIVE / "observations.json", observations)
     write_json(OUTPUT, {
         "generatedAt": iso(now),
-        "dataStatus": "active" if forecasts and observations else "awaiting_data",
+        "dataStatus": ("awaiting_data" if not fair_scores else "degraded" if any(x["status"] != "healthy" for x in health) else "active"),
         "stations": [{"id": code, **meta} for code, meta in STATIONS.items()],
         "models": [{"id": code, **meta} for code, meta in MODELS.items()],
         "elements": [{"id": code, **meta} for code, meta in ELEMENTS.items()],
@@ -446,7 +472,7 @@ def run(offline=False, backfill_days=0):
         # Publish aggregate verification only. The 30-day forecast archive stays
         # in data/archive; unnecessary raw trajectories would make Pages JSON huge.
         "scores": [], "fairScores": fair_scores, "dailyScores": daily_scores,
-        "rankingMethod": "available-products-common-station-valid-time-lead-bin",
+        "rankingMethod": "fixed-active-products-common-station-valid-time-lead-bin-v2",
         "comparisonProducts": COMPARISON_PRODUCTS,
         "latestForecasts": [], "recentObservations": [], "recentPairs": [],
         "quality": {
@@ -457,7 +483,9 @@ def run(offline=False, backfill_days=0):
             "matchedElementPairs30d": matched, "fairCaseKeys30d": common_count,
             "warnings": warnings,
             "observationToleranceMinutes": 40, "archiveDays": 35,
-            "NBMPercentilesAvailable": False,
+            "sourceHealth": health,
+            "retiredProducts": [{"id": "NAM", "label": "NAM MOS", "retiredAt": "2026-11-03T12:00:00Z", "archive": "data/archive/retired_nam_mos.json"}],
+            "percentileDatasets": ["qmd.json", "tmax.json"],
         },
         "sources": {
             "forecast": "IEM archived MOS/operational NBM station text guidance (NBS/NBE)",

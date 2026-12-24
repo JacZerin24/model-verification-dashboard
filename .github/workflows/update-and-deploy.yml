@@ -11,7 +11,8 @@ on:
       - 'index.html'
       - 'vite.config.ts'
       - 'tsconfig.json'
-      - '.github/workflows/**'
+      - '.github/workflows/update-and-deploy.yml'
+      - 'scripts/**'
   schedule:
     - cron: '23 1,4,7,10,13,16,19,22 * * *'
   workflow_dispatch:
@@ -155,6 +156,10 @@ jobs:
           rm -f diagnostics/last-failure.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A diagnostics/
+          git add diagnostics/last-success.txt diagnostics/browser-smoke.txt
+          git add -u diagnostics/last-failure.txt || true
           git commit -m "ci: record successful Pages deployment" || true
           git push origin HEAD:main || true
+
+      - name: Validate source health independently of deployment
+        run: python scripts/check-data-health.py --dataset dashboard
