@@ -1,5 +1,5 @@
 NBM QMD point extraction status
-UTC: 2026-12-25T01:55:59Z
+UTC: 2026-12-25T11:10:07Z
 Check last 80 log lines for source inventory or decoder errors:
 Install:
 Collecting eccodes<3,>=2.38
@@ -22,12 +22,12 @@ Downloading eccodes-2.51.0-py3-none-any.whl (91 kB)
 Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
 Downloading eccodeslib-2.50.2.38-cp312-cp312-manylinux_2_28_x86_64.whl (9.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 102.7 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 94.6 MB/s  0:00:00
 Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl (36.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 131.2 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 125.3 MB/s  0:00:00
 Downloading findlibs-0.1.5-py3-none-any.whl (10 kB)
 Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 147.4 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 134.4 MB/s  0:00:00
 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
 Installing collected packages: eckitlib, pycparser, numpy, findlibs, eccodeslib, attrs, cffi, eccodes
 
@@ -51,6 +51,12 @@ test_partition_tampering_detected (test_durable.DurableTests.test_partition_tamp
 ok
 test_schema_and_legacy_unknown (test_durable.DurableTests.test_schema_and_legacy_unknown) ... Durable forecasts: 1 new revision records (legacy)
 ok
+test_archive_temporal_support (test_extended_science.ExtendedTests.test_archive_temporal_support) ... ok
+test_inventory_only_exact_period_and_no_quantile_substitution (test_extended_science.ExtendedTests.test_inventory_only_exact_period_and_no_quantile_substitution) ... ok
+test_minimum_and_ceiling (test_extended_science.ExtendedTests.test_minimum_and_ceiling) ... ok
+test_native_pop_inventory_suffix_and_support (test_extended_science.ExtendedTests.test_native_pop_inventory_suffix_and_support) ... ok
+test_nbm_minimum_and_ceiling_inventory (test_extended_science.ExtendedTests.test_nbm_minimum_and_ceiling_inventory) ... ok
+test_precip_and_missing (test_extended_science.ExtendedTests.test_precip_and_missing) ... ok
 test_invalid_lead_and_future_receipt (test_forecast_explorer.ForecastExplorerTests.test_invalid_lead_and_future_receipt) ... ok
 test_mos_distinct_unknown_receipt_and_gust_period (test_forecast_explorer.ForecastExplorerTests.test_mos_distinct_unknown_receipt_and_gust_period) ... ok
 test_original_vintage_and_no_invention (test_forecast_explorer.ForecastExplorerTests.test_original_vintage_and_no_invention) ... ok
@@ -97,42 +103,62 @@ test_url_construction (test_qmd.QMDTests.test_url_construction) ... ok
 test_verify_complete_quantiles_only (test_qmd.QMDTests.test_verify_complete_quantiles_only) ... ok
 test_wis_nonnegative (test_qmd.QMDTests.test_wis_nonnegative) ... ok
 test_latest_expected_cycle_completeness (test_qmd.QuantileHealthTests.test_latest_expected_cycle_completeness) ... ok
+test_blocks_not_independent_station_samples (test_science_metrics.ScienceTests.test_blocks_not_independent_station_samples) ... ok
+test_categorical_boundary (test_science_metrics.ScienceTests.test_categorical_boundary) ... ok
+test_crps_and_rank_ties (test_science_metrics.ScienceTests.test_crps_and_rank_ties) ... ok
+test_deterministic_same_cases (test_science_metrics.ScienceTests.test_deterministic_same_cases) ... ok
+test_quantiles_ties_and_interval (test_science_metrics.ScienceTests.test_quantiles_ties_and_interval) ... ok
+test_reliability_and_no_skill_zero_reference (test_science_metrics.ScienceTests.test_reliability_and_no_skill_zero_reference) ... ok
 test_exact_three_six_hour_groups_for_eighteen_hour_max (test_tmax_observations.TmaxObservationTests.test_exact_three_six_hour_groups_for_eighteen_hour_max) ... ok
 test_parse_csv (test_tmax_observations.TmaxObservationTests.test_parse_csv) ... ok
 test_reject_wrong_boundary_and_missing_report (test_tmax_observations.TmaxObservationTests.test_reject_wrong_boundary_and_missing_report) ... ok
 test_six_hour_remarks_and_signed_tenths (test_tmax_observations.TmaxObservationTests.test_six_hour_remarks_and_signed_tenths) ... ok
 
 ----------------------------------------------------------------------
-Ran 57 tests in 0.019s
+Ran 69 tests in 0.031s
 
 OK
 Extractor:
-QMD 2026-12-24T12:00:00+00:00 f012: fetching source inventory
+QMD 2026-12-25T00:00:00+00:00 f012: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-24T12:00:00+00:00 f024: fetching source inventory
+QMD 2026-12-25T00:00:00+00:00 f024: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-24T12:00:00+00:00 f036: fetching source inventory
+QMD 2026-12-25T00:00:00+00:00 f036: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-24T12:00:00+00:00 f048: fetching source inventory
+QMD 2026-12-25T00:00:00+00:00 f048: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-Verification dataset qmd: 6572 complete cases
-QMD status: 40040 quantile values; 6572 verifying cases; 0 warnings
+QMD 2026-12-24T18:00:00+00:00 f012: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2026-12-24T18:00:00+00:00 f024: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2026-12-24T18:00:00+00:00 f036: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2026-12-24T18:00:00+00:00 f048: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+Verification dataset qmd: 6628 complete cases
+QMD status: 40320 quantile values; 6628 verifying cases; 0 warnings
 18-hour Tmax:
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KBTR: 48
+METAR 6-hour maxima KBTR: 49
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KMSY: 61
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KHDC: 46
+METAR 6-hour maxima KHDC: 47
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KNEW: 62
+METAR 6-hour maxima KNEW: 63
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KASD: 51
+METAR 6-hour maxima KASD: 52
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KMCB: 47
+METAR 6-hour maxima KMCB: 48
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KGPT: 69
+METAR 6-hour maxima KGPT: 70
 Verification dataset tmax: 597 complete cases
-18h Tmax: 3885 percentile values, 597 complete verifying cases; 1 warnings
+18h Tmax: 3780 percentile values, 597 complete verifying cases; 0 warnings
