@@ -10,6 +10,9 @@ import json
 import math
 import re
 import urllib.parse
+import urllib.request
+import urllib.error
+import time
 from collections import defaultdict
 from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
@@ -99,7 +102,24 @@ def parse_observations(csv_text,station):
 def fetch_obs(station,now,days):
     m=STATIONS[station];s=now-timedelta(days=days);e=now+timedelta(days=1)
     params=[("station",m["iem"]),("network",m["network"]),("data","metar"),("data","vsby"),("year1",s.year),("month1",s.month),("day1",s.day),("year2",e.year),("month2",e.month),("day2",e.day),("tz","Etc/UTC"),("format","onlycomma"),("missing","M"),("trace","T"),("direct","no"),("report_type","3"),("report_type","4")]
-    return parse_observations(get_text(BASE+"?"+urllib.parse.urlencode(params)),station)
+    url=BASE+"?"+urllib.parse.urlencode(params)
+    for attempt in range(3):
+        try:
+            req=urllib.request.Request(url,headers={"User-Agent":"model-verification-dashboard/0.5 (+github.com/JacZerin24/model-verification-dashboard)"})
+            with urllib.request.urlopen(req,timeout=45) as response:
+                content=response.read().decode("utf-8-sig")
+            if content.lstrip().startswith("<"):raise ValueError("Expected CSV, received HTML")
+            return parse_observations(content,station)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429,500,502,503,504) or attempt==2:raise
+            raw=exc.headers.get("Retry-After","")
+            delay=max(60*(attempt+1),int(raw) if raw.isdigit() else 0)
+            if delay>180:raise
+            print("EXTENDED OBS RETRY",station,exc.code,delay,flush=True)
+            time.sleep(delay)
+        except OSError:
+            if attempt==2:raise
+            time.sleep(15*(attempt+1))
 
 def inventory(text,total,lead,minimum=False):
     # Skip multi-field messages; selected NBM scalar fields must be standalone.
@@ -125,7 +145,7 @@ def inventory(text,total,lead,minimum=False):
         elif field=="VIS" and level=="surface" and temporal==f"{lead} hour fcst" and not suffix:key=("vis",None)
         elif field in ("HGT","CEIL") and level in ("cloud ceiling","cloud ceiling height") and temporal==f"{lead} hour fcst" and not suffix:key=("cig",None)
         elif field=="APCP" and level=="surface" and temporal==f"{lead-6}-{lead} hour acc fcst" and not suffix:key=("qpf6",None)
-        elif field=="APCP" and level=="surface" and temporal==f"{lead-6}-{lead} hour acc fcst" and suffix=="prob >0.254":key=("pop6",None)
+        elif field=="APCP" and level=="surface" and temporal==f"{lead-6}-{lead} hour acc fcst" and re.fullmatch(r"prob\s*>\s*0\.254(?:0*)?(?::prob fcst \d+/\d+)?",suffix):key=("pop6",None)
         else:continue
         if key in found:ambiguous.add(key)
         found[key]=(off,ends[off]-1,desc)
@@ -149,7 +169,9 @@ def decode(message,element,p,cycle,lead,product,url,description):
             start=end-timedelta(hours=18);stat="minimum_18h";convert=lambda x:(x-273.15)*1.8+32
         elif element=="pop6":
             if int(v("productDefinitionTemplateNumber"))!=9 or int(v("probabilityType"))!=1 or abs(int(v("scaledValueOfUpperLimit"))*10**(-int(v("scaleFactorOfUpperLimit")))-.254)>1e-6 or int(v("startStep"))!=lead-6 or int(v("endStep"))!=lead or int(v("stepUnits"))!=1 or level!="surface":raise ValueError("Invalid precipitation probability metadata")
-            if unit not in ("%","percent","Numeric"):raise ValueError("Unexpected probability unit "+unit)
+            # ecCodes may expose the underlying APCP parameter unit instead of
+            # percent; template 4.9 encodes probability values as percentages.
+            if unit not in ("%","percent","Numeric","kg m**-2","kg m-2"):raise ValueError("Unexpected probability unit "+unit)
             start=end-timedelta(hours=6);stat="probability_gt_0.254mm_6h";convert=lambda x:x/100
         elif element=="qpf6":
             if step!="accum" or int(v("startStep"))!=lead-6 or int(v("endStep"))!=lead or int(v("stepUnits"))!=1 or level!="surface" or unit not in ("kg m**-2","kg m-2"):raise ValueError("Invalid six-hour QPF metadata")
@@ -181,6 +203,8 @@ def collect_file(model,cycle,lead,minimum=False):
         try:
             idx=request(url+".idx").decode()
             fields=inventory(idx,request(url,head=True),lead,minimum)
+            if model=="NBM_CORE" and not minimum and ("pop6",None) not in fields:
+                print("POP INVENTORY",iso(cycle),lead,[line for line in idx.splitlines() if ":APCP:" in line and "prob" in line.lower()][:10],flush=True)
             if not fields:
                 if minimum:print("TMIN INVENTORY",iso(cycle),lead,[line for line in idx.splitlines() if ":TMP:" in line and "min" in line.lower()][:12],flush=True)
                 raise ValueError("No qualifying inventory fields")
@@ -255,21 +279,24 @@ def run(offline=False,days=2):
     now=utcnow();seed_existing();warnings=[]
     forecasts={identity(r):r for r in read_archive(FORECAST.name)};observations={identity(r):r for r in read_archive(OBS.name)}
     if not offline:
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            jobs={s:pool.submit(fetch_obs,s,now,35) for s in STATIONS}
-            for s,job in jobs.items():
-                try:
-                    rows=job.result();preserve("extended_observations",rows,utcnow(),"live")
-                    for row in rows:observations[identity(row)]=row
-                    print("EXTENDED OBS",s,len(rows),flush=True)
-                except Exception as exc:warnings.append(f"OBS {s}: {type(exc).__name__}: {str(exc)[:160]}")
+        # Sequential station requests, with a shorter incremental lookback
+        # after initial backfill, avoid overloading the IEM shared service.
+        for s in STATIONS:
+            try:
+                days_back=3 if any(r["station"]==s and dt(r["valid"])>=now-timedelta(days=2) for r in observations.values()) else 35
+                rows=fetch_obs(s,now,days_back);preserve("extended_observations",rows,utcnow(),"live")
+                for row in rows:observations[identity(row)]=row
+                print("EXTENDED OBS",s,len(rows),flush=True)
+            except Exception as exc:warnings.append(f"OBS {s}: {type(exc).__name__}: {str(exc)[:160]}")
+            time.sleep(2)
         tasks=[]
         for m in MODELS:
             for cycle in eligible_cycles(now,m,max(1,days*4)):
                 for lead in LEADS:
                     if lead not in supported_leads(m,cycle):continue
                     existing=[r for r in forecasts.values() if r["product"]==m and r.get("init")==iso(cycle) and r["lead"]==lead]
-                    if all(sum(r["element"]==e for r in existing)==len(STATIONS) for e in ("vis","cig","qpf6")):continue
+                    required=("vis","cig","qpf6","pop6") if m=="NBM_CORE" else ("vis","cig","qpf6")
+                    if all(sum(r["element"]==e for r in existing)==len(STATIONS) for e in required):continue
                     tasks.append((m,cycle,lead,False))
         # NBM Tmin is 00-18Z support (nominally labeled 12Z in text).
         # Match actual GRIB end at 18Z, not the text display time.
