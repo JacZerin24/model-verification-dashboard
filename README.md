@@ -130,3 +130,7 @@ See [native source matrix and acceptance](docs/native-guidance.md). Native grid 
 ## Phase 4 forecast explorer
 
 See [forecast explorer methodology and acceptance](docs/forecast-explorer.md). Current native and MOS guidance plus ASOS observations, interactive station meteograms, explicit run-to-run and NBM Core comparisons, and sampled threshold/location tools. Independent research interface, not an official forecast.
+
+## Phase 5 verification science
+
+See [methodology and limitations](docs/verification-science.md). Paired errors and block confidence intervals, observed-condition diagnostics, quantile calibration, ensemble CRPS/rank/spread diagnostics, Brier reliability and extended-element source pilot.

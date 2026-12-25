@@ -63,13 +63,15 @@ jobs:
         run: python backend/check_research.py --dataset deterministic
 
       - name: Export forecast explorer from latest archives
-        run: python backend/forecast_explorer.py
+        run: |
+          python backend/forecast_explorer.py
+          python backend/verification_science.py
       - name: Retain rolling archive and published JSON on main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/archive/forecasts.json data/archive/observations.json public/data/dashboard.json data/durable data/verification
-          git add public/data/explorer
+          git add public/data/explorer public/data/science.json data/verification/member_probability
           git add data/archive/qmd_forecasts.json data/archive/tmax_forecasts.json data/archive/metar_max6h.json public/data/qmd.json public/data/tmax.json
           if ! git diff --cached --quiet; then
             git commit -m "data: archive station forecasts and METAR verification"

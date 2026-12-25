@@ -52,7 +52,8 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           python backend/forecast_explorer.py
-          git add public/data/explorer
+          python backend/verification_science.py
+          git add public/data/explorer public/data/science.json data/verification/member_probability
           git add diagnostics/tmax-run.txt data/durable data/verification
           for f in data/archive/qmd_forecasts.json public/data/qmd.json; do
             if [ -f "$f" ]; then git add "$f"; fi
