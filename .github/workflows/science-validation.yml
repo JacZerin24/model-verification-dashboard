@@ -28,11 +28,13 @@ jobs:
       - run: python -m unittest discover -s backend -p 'test_*.py' -v
       - name: Retrieve actual extended forecast and observation data
         run: python backend/extended_science.py --days 1
+      - name: Retrieve actual older ensemble vintages for member verification
+        run: python backend/grid_guidance.py --models IFS_ENS50 AIFS_ENS50 --leads 24 --cycles 1 --historical-hours 36
       - name: Build verification science and audit archive
         run: |
           python backend/verification_science.py
           python backend/durable.py --audit
-          python -c 'import json; d=json.load(open("public/data/extended-health.json")); assert d["forecastRows"]>0 and d["observationRows"]>0 and d["deterministicCases"]>0, d'
+          python -c 'import json; d=json.load(open("public/data/extended-health.json")); assert d["forecastRows"]>0 and d["observationRows"]>0 and d["deterministicCases"]>0 and d["tminCases"]>0 and d["probabilityCases"]>0, d; s=json.load(open("public/data/science.json")); assert s["coverage"]["memberCases"]>0,s["coverage"]'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

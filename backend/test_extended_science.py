@@ -18,8 +18,13 @@ class ExtendedTests(unittest.TestCase):
         self.assertIsNone(precipitation("SPECI KABC RMK AO2 10010 20000",valid))
     def test_inventory_only_exact_period_and_no_quantile_substitution(self):
         idx="1:0:d=2026122400:APCP:surface:0-6 hour acc fcst:\n2:50:d=2026122400:APCP:surface:3-6 hour acc fcst:\n3:100:d=2026122400:VIS:surface:6 hour fcst:\n4:150:d=2026122400:APCP:surface:0-6 hour acc fcst:prob >0.254"
-        self.assertEqual(set(inventory(idx,200,6)),{("qpf6",None),("vis",None)})
+        self.assertEqual(set(inventory(idx,200,6)),{("qpf6",None),("vis",None),("pop6",None)})
         self.assertEqual(inventory(idx,200,6)[("qpf6",None)][:2],(0,49))
+    def test_nbm_minimum_and_ceiling_inventory(self):
+        idx="1:0:d=2026122318:TMP:2 m above ground:6-24 hour min fcst:50% level:\n2:100:d=2026122318:TMP:2 m above ground:24 hour fcst:50% level:"
+        self.assertEqual(set(inventory(idx,200,24,True)),{("tmin18",50)})
+        idx="1:0:d=2026122400:CEIL:cloud ceiling:6 hour fcst:\n2:80:d=2026122400:APCP:surface:0-6 hour acc fcst:\n3:100:d=2026122400:APCP:surface:0-6 hour acc fcst:"
+        self.assertEqual(set(inventory(idx,200,6)),{("cig",None)})
     def test_archive_temporal_support(self):
         row={"station":"KBTR","product":"NBM_CORE","element":"qpf6","value":.2,"init":"2026-12-24T00:00:00Z","valid":"2026-12-24T12:00:00Z","start":"2026-12-24T06:00:00Z","lead":12,"statistic":"accumulation_6h","source":"NOAA","source_reference":"https://example.invalid"}
         r=next(normalize("extended_forecasts",row))

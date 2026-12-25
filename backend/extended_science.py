@@ -110,7 +110,7 @@ def inventory(text,total,lead,minimum=False):
     offsets=sorted({x[0] for x in rows});ends=dict(zip(offsets,offsets[1:]+[total]))
     counts=defaultdict(int)
     for off,_ in rows:counts[off]+=1
-    found={}
+    found={};ambiguous=set()
     for off,desc in rows:
         if counts[off]!=1:continue
         parts=desc.split(":")
@@ -123,11 +123,13 @@ def inventory(text,total,lead,minimum=False):
             if field!="TMP" or level!="2 m above ground" or not m or not p or int(m[2])!=lead or int(m[2])-int(m[1])!=18:continue
             key=("tmin18",int(p[1]))
         elif field=="VIS" and level=="surface" and temporal==f"{lead} hour fcst" and not suffix:key=("vis",None)
-        elif field=="HGT" and level in ("cloud ceiling","cloud ceiling height") and temporal==f"{lead} hour fcst" and not suffix:key=("cig",None)
+        elif field in ("HGT","CEIL") and level in ("cloud ceiling","cloud ceiling height") and temporal==f"{lead} hour fcst" and not suffix:key=("cig",None)
         elif field=="APCP" and level=="surface" and temporal==f"{lead-6}-{lead} hour acc fcst" and not suffix:key=("qpf6",None)
+        elif field=="APCP" and level=="surface" and temporal==f"{lead-6}-{lead} hour acc fcst" and suffix=="prob >0.254":key=("pop6",None)
         else:continue
-        if key in found:raise ValueError("Ambiguous extended field "+str(key))
+        if key in found:ambiguous.add(key)
         found[key]=(off,ends[off]-1,desc)
+    for key in ambiguous:found.pop(key,None)
     return found
 
 def decode(message,element,p,cycle,lead,product,url,description):
@@ -137,7 +139,7 @@ def decode(message,element,p,cycle,lead,product,url,description):
     try:
         def v(k):return ec.codes_get(g,k)
         param=tuple(int(v(k)) for k in ("discipline","parameterCategory","parameterNumber"))
-        if param!=PARAMS[element]:raise ValueError("Unexpected GRIB parameter "+str(param))
+        if param!=PARAMS[element] and not (element=="cig" and param==(0,6,13)):raise ValueError("Unexpected GRIB parameter "+str(param))
         if int(v("dataDate"))!=int(cycle.strftime("%Y%m%d")) or int(v("dataTime"))!=cycle.hour*100:raise ValueError("Wrong initialization")
         end=cycle+timedelta(hours=lead)
         if int(v("validityDate"))!=int(end.strftime("%Y%m%d")) or int(v("validityTime"))!=end.hour*100:raise ValueError("Wrong valid time")
@@ -145,6 +147,10 @@ def decode(message,element,p,cycle,lead,product,url,description):
         if element=="tmin18":
             if step!="min" or int(v("startStep"))!=lead-18 or int(v("endStep"))!=lead or int(v("stepUnits"))!=1 or int(v("typeOfStatisticalProcessing"))!=3 or level!="heightAboveGround" or int(v("level"))!=2 or unit!="K" or int(v("percentileValue"))!=p:raise ValueError("Invalid 18h Tmin quantile metadata")
             start=end-timedelta(hours=18);stat="minimum_18h";convert=lambda x:(x-273.15)*1.8+32
+        elif element=="pop6":
+            if int(v("productDefinitionTemplateNumber"))!=9 or int(v("probabilityType"))!=1 or abs(int(v("scaledValueOfUpperLimit"))*10**(-int(v("scaleFactorOfUpperLimit")))-.254)>1e-6 or int(v("startStep"))!=lead-6 or int(v("endStep"))!=lead or int(v("stepUnits"))!=1 or level!="surface":raise ValueError("Invalid precipitation probability metadata")
+            if unit not in ("%","percent","Numeric"):raise ValueError("Unexpected probability unit "+unit)
+            start=end-timedelta(hours=6);stat="probability_gt_0.254mm_6h";convert=lambda x:x/100
         elif element=="qpf6":
             if step!="accum" or int(v("startStep"))!=lead-6 or int(v("endStep"))!=lead or int(v("stepUnits"))!=1 or level!="surface" or unit not in ("kg m**-2","kg m-2"):raise ValueError("Invalid six-hour QPF metadata")
             start=end-timedelta(hours=6);stat="accumulation_6h";convert=lambda x:x/25.4
@@ -160,7 +166,7 @@ def decode(message,element,p,cycle,lead,product,url,description):
             pt=ec.codes_grib_find_nearest(g,loc["lat"],loc["lon"])[0]
             x=float(pt["value"]);distance=float(pt["distance"])
             if not math.isfinite(x) or abs(x)>1e7 or distance>80:continue
-            if element in ("vis","cig","qpf6") and x<0:continue
+            if element in ("vis","cig","qpf6","pop6") and x<0:continue
             value=round(convert(x),4)
             if qc_flags({},element,value):continue
             result.append({"station":s,"product":product,"element":element,"value":value,"percentile":p,"init":iso(cycle),"valid":iso(end),"start":iso(start),"lead":lead,
@@ -175,7 +181,9 @@ def collect_file(model,cycle,lead,minimum=False):
         try:
             idx=request(url+".idx").decode()
             fields=inventory(idx,request(url,head=True),lead,minimum)
-            if not fields:raise ValueError("No qualifying inventory fields")
+            if not fields:
+                if minimum:print("TMIN INVENTORY",iso(cycle),lead,[line for line in idx.splitlines() if ":TMP:" in line and "min" in line.lower()][:12],flush=True)
+                raise ValueError("No qualifying inventory fields")
             rows=[];warnings=[]
             for (e,p),(a,b,desc) in fields.items():
                 try:rows.extend(decode(request(url,a,b),e,p,cycle,lead,"NBM_QMD" if minimum else model,url,desc))
@@ -192,7 +200,7 @@ def identity(r):
 
 def matches(obs,forecast):
     e=forecast["element"];end=dt(forecast["valid"])
-    candidates=obs.get((forecast["station"],"min6h" if e=="tmin18" else e),[])
+    candidates=obs.get((forecast["station"],"min6h" if e=="tmin18" else "qpf6" if e=="pop6" else e),[])
     if e=="tmin18":
         found=[]
         for hour in (12,6,0):
@@ -202,9 +210,9 @@ def matches(obs,forecast):
             found.append(min(pool,key=lambda r:(abs((dt(r["valid"])-target).total_seconds()),r["valid"])))
         if len({r["valid"] for r in found})!=3:return None
         return min(r["value"] for r in found),forecast["valid"],[r["valid"] for r in found],"three near-synoptic six-hour minimum remarks"
-    tolerance=1200 if e=="qpf6" else 2400
+    tolerance=1200 if e in ("qpf6","pop6") else 2400
     pool=[r for r in candidates if abs((dt(r["valid"])-end).total_seconds())<=tolerance]
-    if e=="qpf6" and (end.hour%6 or end.minute):return None
+    if e in ("qpf6","pop6") and (end.hour%6 or end.minute):return None
     if not pool:return None
     r=min(pool,key=lambda r:(abs((dt(r["valid"])-end).total_seconds()),r["valid"]))
     return r["value"],r["valid"],[r["valid"]],r["observationBasis"]
@@ -213,7 +221,7 @@ def create_cases(forecasts,observations,now):
     obs=defaultdict(list)
     for r in observations:obs[(r["station"],r["element"])].append(r)
     eligible=[r for r in forecasts if now-timedelta(days=30)<=dt(r["valid"])<=now-timedelta(minutes=20)]
-    det=[];quant=[];groups=defaultdict(list)
+    det=[];quant=[];prob=[];groups=defaultdict(list)
     base={(r["station"],r["element"],r["init"],r["valid"],r["start"]):r for r in eligible if r["product"]=="NBM_CORE"}
     for r in eligible:
         if r["element"]=="tmin18":
@@ -221,6 +229,9 @@ def create_cases(forecasts,observations,now):
         found=matches(obs,r)
         if not found:continue
         observed,at,reports,basis=found
+        if r["element"]=="pop6":
+            prob.append({"station":r["station"],"product":r["product"],"element":"qpf6","lead":str(r["lead"])+"h","init":r["init"],"valid":r["valid"],"start":r["start"],"observed_at":at,"observed":observed,"source_reports":reports,"observationBasis":basis,"eventLabel":"6h precipitation >0.01 in (encoded threshold)","threshold":.01,"op":"gt","event":int(observed>.01),"probability":r["value"],"received_at":r.get("received_at")})
+            continue
         b=base.get((r["station"],r["element"],r["init"],r["valid"],r["start"]))
         if r["product"]=="NBM_CORE":b=None
         det.append({"dataset":"Extended NBM exact pair" if b else "Extended standalone","station":r["station"],"product":r["product"],"element":r["element"],"init":r["init"],"valid":r["valid"],"start":r["start"],"lead":str(r["lead"])+"h",
@@ -234,7 +245,7 @@ def create_cases(forecasts,observations,now):
         observed,at,reports,basis=found
         quant.append({"station":r["station"],"element":"tmin18","valid_start":r["start"],"valid_end":r["valid"],"observed":observed,"observed_at":at,"source_reports":reports,"observationBasis":basis,
                       "forecasts":[{"product":"NBM_QMD","init_time":r["init"],"lead_hours":r["lead"],"percentiles":q,"value":None}]})
-    return det,quant
+    return det,quant,prob
 
 def save_cases(name,rows,now):
     path=STORE/name/"latest.jsonl.gz";write_rows(path,rows)
@@ -260,14 +271,14 @@ def run(offline=False,days=2):
                     existing=[r for r in forecasts.values() if r["product"]==m and r.get("init")==iso(cycle) and r["lead"]==lead]
                     if all(sum(r["element"]==e for r in existing)==len(STATIONS) for e in ("vis","cig","qpf6")):continue
                     tasks.append((m,cycle,lead,False))
-        # Test only 18h windows ending 12Z, exact inventory support. Synoptic
-        # 18Z initializations allow f18, f42, f66; 00Z f36/f60.
+        # NBM Tmin is 00-18Z support (nominally labeled 12Z in text).
+        # Match actual GRIB end at 18Z, not the text display time.
         ready=now-timedelta(hours=9)
         day=ready.replace(hour=18,minute=0,second=0,microsecond=0)
         if day>ready:day-=timedelta(days=1)
-        for age in range(days):
+        for age in range(max(2,days)):
             cycle=day-timedelta(days=age)
-            for lead in (18,42,66):
+            for lead in (24,48,72):
                 if sum(r["element"]=="tmin18" and r.get("init")==iso(cycle) and r["lead"]==lead for r in forecasts.values())>=35:continue
                 tasks.append(("NBM_QMD",cycle,lead,True))
         with ThreadPoolExecutor(max_workers=3) as pool:
@@ -282,12 +293,12 @@ def run(offline=False,days=2):
     fs=sorted((r for r in forecasts.values() if dt(r["valid"])>=cutoff),key=lambda r:str(identity(r)))
     os=sorted((r for r in observations.values() if dt(r["valid"])>=cutoff),key=lambda r:str(identity(r)))
     write_json(FORECAST,fs);write_json(OBS,os)
-    det,quant=create_cases(fs,os,now)
-    save_cases("extended_deterministic",det,now);save_cases("tmin",quant,now)
+    det,quant,prob=create_cases(fs,os,now)
+    save_cases("extended_deterministic",det,now);save_cases("tmin",quant,now);save_cases("extended_probability",prob,now)
     counts={}
     for r in fs:counts[r["product"]+"/"+r["element"]]=counts.get(r["product"]+"/"+r["element"],0)+1
-    write_json(HEALTH,{"generatedAt":iso(now),"forecastRows":len(fs),"observationRows":len(os),"deterministicCases":len(det),"tminCases":len(quant),"sourceCounts":counts,"warnings":warnings})
-    print("EXTENDED RESULTS",json.dumps({"forecastRows":len(fs),"observations":len(os),"deterministicCases":len(det),"tminCases":len(quant),"sources":counts,"warnings":len(warnings)}),flush=True)
+    write_json(HEALTH,{"generatedAt":iso(now),"forecastRows":len(fs),"observationRows":len(os),"deterministicCases":len(det),"tminCases":len(quant),"probabilityCases":len(prob),"sourceCounts":counts,"warnings":warnings})
+    print("EXTENDED RESULTS",json.dumps({"forecastRows":len(fs),"observations":len(os),"deterministicCases":len(det),"tminCases":len(quant),"probabilityCases":len(prob),"sources":counts,"warnings":len(warnings)}),flush=True)
     for w in warnings:print("EXTENDED WARNING",w,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--offline",action="store_true");p.add_argument("--days",type=int,choices=(1,2,3,5),default=1);a=p.parse_args();run(a.offline,a.days)
