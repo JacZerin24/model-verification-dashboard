@@ -1,5 +1,5 @@
 NBM QMD point extraction status
-UTC: 2026-12-31T11:41:29Z
+UTC: 2026-12-31T21:38:48Z
 Check last 80 log lines for source inventory or decoder errors:
 Install:
 Collecting eccodes<3,>=2.38
@@ -7,7 +7,7 @@ Collecting eccodes<3,>=2.38
 Collecting numpy (from eccodes<3,>=2.38)
   Downloading numpy-2.6.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.8 kB)
 Collecting attrs (from eccodes<3,>=2.38)
-  Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+  Downloading attrs-26.2.0-py3-none-any.whl.metadata (10 kB)
 Collecting cffi (from eccodes<3,>=2.38)
   Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
 Collecting findlibs (from eccodes<3,>=2.38)
@@ -19,19 +19,19 @@ Collecting pycparser (from cffi->eccodes<3,>=2.38)
 Collecting eckitlib==2.5.1.38 (from eccodeslib->eccodes<3,>=2.38)
   Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.5 kB)
 Downloading eccodes-2.51.0-py3-none-any.whl (91 kB)
-Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+Downloading attrs-26.2.0-py3-none-any.whl (70 kB)
 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
 Downloading eccodeslib-2.50.2.38-cp312-cp312-manylinux_2_28_x86_64.whl (9.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 87.7 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 106.9 MB/s  0:00:00
 Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl (36.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 128.9 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 129.8 MB/s  0:00:00
 Downloading findlibs-0.1.5-py3-none-any.whl (10 kB)
 Downloading numpy-2.6.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.4 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.4/16.4 MB 137.3 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.4/16.4 MB 132.9 MB/s  0:00:00
 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
 Installing collected packages: eckitlib, pycparser, numpy, findlibs, eccodeslib, attrs, cffi, eccodes
 
-Successfully installed attrs-26.1.0 cffi-2.1.1 eccodes-2.51.0 eccodeslib-2.50.2.38 eckitlib-2.5.1.38 findlibs-0.1.5 numpy-2.6.0 pycparser-3.12
+Successfully installed attrs-26.2.0 cffi-2.1.1 eccodes-2.51.0 eccodeslib-2.50.2.38 eckitlib-2.5.1.38 findlibs-0.1.5 numpy-2.6.0 pycparser-3.12
 Unit tests:
 test_case_manifest_and_no_silent_truncation (test_durable.DurableTests.test_case_manifest_and_no_silent_truncation) ... Verification dataset deterministic: 1 complete cases
 ok
@@ -115,50 +115,59 @@ test_reject_wrong_boundary_and_missing_report (test_tmax_observations.TmaxObserv
 test_six_hour_remarks_and_signed_tenths (test_tmax_observations.TmaxObservationTests.test_six_hour_remarks_and_signed_tenths) ... ok
 
 ----------------------------------------------------------------------
-Ran 69 tests in 0.020s
+Ran 69 tests in 0.022s
 
 OK
 Extractor:
-QMD 2026-12-31T00:00:00+00:00 f012: fetching source inventory
+QMD 2026-12-31T06:00:00+00:00 f012: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-31T00:00:00+00:00 f024: fetching source inventory
+QMD 2026-12-31T06:00:00+00:00 f024: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-31T00:00:00+00:00 f036: fetching source inventory
+QMD 2026-12-31T06:00:00+00:00 f036: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-31T00:00:00+00:00 f048: fetching source inventory
+QMD 2026-12-31T06:00:00+00:00 f048: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-30T18:00:00+00:00 f012: fetching source inventory
+QMD 2026-12-31T12:00:00+00:00 f012: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-30T18:00:00+00:00 f024: fetching source inventory
+QMD 2026-12-31T12:00:00+00:00 f024: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-30T18:00:00+00:00 f036: fetching source inventory
+QMD 2026-12-31T12:00:00+00:00 f036: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-QMD 2026-12-30T18:00:00+00:00 f048: fetching source inventory
+QMD 2026-12-31T12:00:00+00:00 f048: fetching source inventory
 Durable qmd_forecasts: 70 new revision records (live)
 Saved 70 percentile station values
-Verification dataset qmd: 6580 complete cases
-QMD status: 40320 quantile values; 6580 verifying cases; 0 warnings
+Verification dataset qmd: 6636 complete cases
+QMD status: 40320 quantile values; 6636 verifying cases; 0 warnings
 18-hour Tmax:
-Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KBTR: 49
-Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KMSY: 49
-Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KHDC: 48
-Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KNEW: 49
-Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KASD: 49
-Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KMCB: 48
-Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KGPT: 56
+Tmax 2026-12-31T06:00:00Z f024: retrieving
+Durable tmax_forecasts: 35 new revision records (live)
+Decoded 35 Tmax percentile points
+Tmax 2026-12-31T06:00:00Z f048: retrieving
+Durable tmax_forecasts: 35 new revision records (live)
+Decoded 35 Tmax percentile points
+Tmax 2026-12-31T06:00:00Z f072: retrieving
+Durable tmax_forecasts: 35 new revision records (live)
+Decoded 35 Tmax percentile points
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KBTR: 51
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KMSY: 51
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KHDC: 50
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KNEW: 51
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KASD: 51
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KMCB: 50
+Durable metar_max6h: 2 new revision records (live)
+METAR 6-hour maxima KGPT: 58
 Verification dataset tmax: 606 complete cases
-18h Tmax: 3780 percentile values, 606 complete verifying cases; 0 warnings
+18h Tmax: 3885 percentile values, 606 complete verifying cases; 0 warnings
