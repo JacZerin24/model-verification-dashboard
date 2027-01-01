@@ -1,4 +1,4 @@
-QMD temperature maximum source probe; UTC: 2026-12-31T21:38:32Z
+QMD temperature maximum source probe; UTC: 2027-01-01T02:15:15Z
 A MAX percentile is NOT automatically the NWS official daily high.
 Source cycle: 2026-12-31T00:00:00Z
 Alternative 06Z source cycle: 2026-12-31T06:00:00Z
@@ -120,4 +120,4 @@ f072  matching MAX percentiles: 30
 263:468148682:d=2026123106:TMP:2 m above ground:54-72 hour max fcst:95% level
 264:470323987:d=2026123106:TMP:2 m above ground:54-72 hour max fcst:100% level
 265:472515353:d=2026123106:TMP:2 m above ground:54-72 hour max fcst:
-IEM NBP source probe ERROR RuntimeError: HTTP Error 422: Unprocessable Entity
+IEM NBP source probe ERROR RuntimeError: <urlopen error _ssl.c:994: The handshake operation timed out>
