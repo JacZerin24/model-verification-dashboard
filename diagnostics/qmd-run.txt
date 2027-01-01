@@ -1,5 +1,5 @@
 NBM QMD point extraction status
-UTC: 2027-01-01T02:16:27Z
+UTC: 2027-01-01T11:55:57Z
 Check last 80 log lines for source inventory or decoder errors:
 Install:
 Collecting eccodes<3,>=2.38
@@ -22,12 +22,12 @@ Downloading eccodes-2.51.0-py3-none-any.whl (91 kB)
 Downloading attrs-26.2.0-py3-none-any.whl (70 kB)
 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
 Downloading eccodeslib-2.50.2.38-cp312-cp312-manylinux_2_28_x86_64.whl (9.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 85.0 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.0/9.0 MB 88.0 MB/s  0:00:00
 Downloading eckitlib-2.5.1.38-cp312-cp312-manylinux_2_28_x86_64.whl (36.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 134.8 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.7/36.7 MB 114.0 MB/s  0:00:00
 Downloading findlibs-0.1.5-py3-none-any.whl (10 kB)
 Downloading numpy-2.6.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.4 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.4/16.4 MB 133.5 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.4/16.4 MB 151.2 MB/s  0:00:00
 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
 Installing collected packages: eckitlib, pycparser, numpy, findlibs, eccodeslib, attrs, cffi, eccodes
 
@@ -115,26 +115,50 @@ test_reject_wrong_boundary_and_missing_report (test_tmax_observations.TmaxObserv
 test_six_hour_remarks_and_signed_tenths (test_tmax_observations.TmaxObservationTests.test_six_hour_remarks_and_signed_tenths) ... ok
 
 ----------------------------------------------------------------------
-Ran 69 tests in 0.027s
+Ran 69 tests in 0.019s
 
 OK
 Extractor:
+QMD 2027-01-01T00:00:00+00:00 f012: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2027-01-01T00:00:00+00:00 f024: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2027-01-01T00:00:00+00:00 f036: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2027-01-01T00:00:00+00:00 f048: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2026-12-31T18:00:00+00:00 f012: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2026-12-31T18:00:00+00:00 f024: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2026-12-31T18:00:00+00:00 f036: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
+QMD 2026-12-31T18:00:00+00:00 f048: fetching source inventory
+Durable qmd_forecasts: 70 new revision records (live)
+Saved 70 percentile station values
 Verification dataset qmd: 6580 complete cases
-QMD status: 40040 quantile values; 6580 verifying cases; 0 warnings
+QMD status: 40320 quantile values; 6580 verifying cases; 0 warnings
 18-hour Tmax:
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KBTR: 48
+METAR 6-hour maxima KBTR: 49
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KMSY: 48
+METAR 6-hour maxima KMSY: 49
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KHDC: 47
+METAR 6-hour maxima KHDC: 48
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KNEW: 48
+METAR 6-hour maxima KNEW: 49
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KASD: 48
+METAR 6-hour maxima KASD: 49
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KMCB: 47
+METAR 6-hour maxima KMCB: 48
 Durable metar_max6h: 1 new revision records (live)
-METAR 6-hour maxima KGPT: 55
+METAR 6-hour maxima KGPT: 56
 Verification dataset tmax: 606 complete cases
-18h Tmax: 3885 percentile values, 606 complete verifying cases; 0 warnings
+18h Tmax: 3780 percentile values, 606 complete verifying cases; 0 warnings
